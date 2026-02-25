@@ -36,3 +36,11 @@ textarea {
 .sidebar h2 {
     margin-top: 5px;
 }
+
+/* Page Not Found */
+.not-found {
+    text-align: center;
+    font-size: 40px;
+    font-weight: 700;
+    color: black;
+}
