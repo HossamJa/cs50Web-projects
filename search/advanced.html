@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>Advanced Search</title>
+        <link rel="stylesheet" href="styles.css">
+    </head>
+
+    <body>
+        <header class="advance">
+            <a href="index.html" class="back-home">Google</a>
+
+            <a class="login"
+            href="https://accounts.google.com/ServiceLogin">
+                Log in
+            </a>
+        </header>
+
+        <main>
+            <h1 class="page-title">Advanced Search</h1>
+            <div class="siparate"></div>
+            <div class="form-section">
+                <form action="https://www.google.com/search" method="GET" class="search-form">
+
+                    <div class="form-grid header-row">
+                        <div>Find pages with…</div>
+                        <div></div>
+                        <div class="hint-title">To do this in the search box</div>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <label for="all">all these words:</label>
+                        <div class="form-inpt">
+                            <input id="all" name="as_q" type="text">
+                        </div>
+                        <p class="hint">Type important words: <span>tri-colour rat terrier</span></p>
+                    </div>
+
+                    <div class="form-grid">
+                        <label for="exact">this exact word or phrase:</label>
+                        <div class="form-inpt">
+                            <input id="exact" name="as_epq" type="text">
+                        </div>
+                        <p class="hint">Put exact words in quotes: <span>"rat terrier"</span></p>
+                    </div>
+
+                    <div class="form-grid">
+                        <label for="any">any of these words:</label>
+                        <div class="form-inpt">
+                            <input id="any" name="as_oq" type="text">
+                        </div>
+                        <p class="hint">Use OR between words: <span>miniature OR standard</span></p>
+                    </div>
+
+                    <div class="form-grid">
+                        <label for="none">none of these words:</label>
+                        <div class="form-inpt">
+                            <input id="none" name="as_eq" type="text">
+                        </div>
+                        <p class="hint">Add minus before unwanted words: <span>-rodent</span></p>
+                    </div>
+
+                    <div class="form-grid">
+                        <label>numbers ranging from:</label>
+                        <div class="form-inpt">
+                            <div class="range">
+                                <input name="as_nlo" type="text" placeholder="from">
+                                <span>to</span>
+                                <input name="as_nhi" type="text" placeholder="to">
+                            </div>
+                        </div>
+                        <p class="hint">
+                            Example: <span>10..35 kg</span>
+                        </p>
+                
+                    </div>
+                    <div class="form-grid">
+                        <div></div>
+                        <div class="submit-row">
+                            <button type="submit">Advanced Search</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </body>
+</html>
