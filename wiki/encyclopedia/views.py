@@ -35,7 +35,7 @@ def search(request):
         entries = []
 
         for entry in list_entries():
-            if query in entry:
+            if query.lower() in entry.lower():
                 entries.append(entry)
 
         return render(request, "encyclopedia/search_results.html", {
@@ -43,10 +43,7 @@ def search(request):
             "entries": entries
         })
     
-    return render(request, "encyclopedia/entry.html", {
-        "entry_title": query,
-        "entry_content": entry_content
-    })
+    return redirect('entry', title=query)
 
 def create_page(request):
 
