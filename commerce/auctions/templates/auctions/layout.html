@@ -23,8 +23,18 @@
             {% if user.is_authenticated %}
 
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'watchlist' %}">Watchlist</a>
-                    <span class="item-num">{{watchlist_number}}</span>
+                    <a class="nav-link" href="{% url 'categories' %}">Categories</a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'watchlist' %}">
+                        Watchlist 
+                        <span class="item-num">
+                            <strong>
+                                {{user.watchlist.count}}
+                            </strong>
+                        </span>
+                    </a>
                 </li>
 
                 <li class="nav-item">

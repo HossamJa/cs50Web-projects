@@ -9,5 +9,7 @@ urlpatterns = [
     path("register", views.register, name="register"),
     path("new_listing", views.new_listing, name="new_listing"),
     path("listing/<int:pk>/", views.listing_detail, name="listing_detail"),
-    path("watchlist", views.watchlist, name="wacthlist")
+    path("watchlist", views.watchlist, name="watchlist"),
+    path("categories", views.categories, name="categories"),
+    path("category/<str:ctgry_name>", views.category, name="category")
 ]

@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib import messages
 
-from .models import User, AuctionListing, Bid, Comment
+from .models import User, AuctionListing, Bid, Comment, CATEGORY_CHOICES
 from .forms import NewListingForm, BidForm, CommentForm
 
 
@@ -163,5 +163,21 @@ def listing_detail(request, pk):
                       "commentform": commentform,
                   })
 
+
 def watchlist(request):
-    return render(request, 'auction/watchlist.html')
+    return render(request, 'auctions/watchlist.html')
+
+def categories(request):
+    return render(request, 'auctions/categories.html', {"categories": CATEGORY_CHOICES})
+
+def category(request, ctgry_name):
+    listings = AuctionListing.objects.filter(category=ctgry_name).all()
+    
+    for ctgry in CATEGORY_CHOICES:
+        if ctgry[0] == ctgry_name:
+            ctgry_title = ctgry[1]
+    
+    return render(request, 'auctions/category_page.html', {
+            "category": ctgry_title,
+            "category_listings": listings
+        })
