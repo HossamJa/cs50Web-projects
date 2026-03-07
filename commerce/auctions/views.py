@@ -10,7 +10,7 @@ from .forms import NewListingForm, BidForm, CommentForm
 
 
 def index(request):
-    listings = AuctionListing.objects.all()
+    listings = AuctionListing.objects.all().order_by('-create_datetime')
     return render(request, "auctions/index.html", {"listings": listings})
 
 
@@ -133,7 +133,17 @@ def listing_detail(request, pk):
                 listing.save()
             else:
                 messages.error(request, "You do not have permission to close this auction.")
-  
+        elif 'add_comment' in request.POST:
+
+            commentform = CommentForm(request.POST)
+            
+            if commentform.is_valid():
+                comment = commentform.save(commit=False)
+                comment.user = request.user
+                comment.listing = listing
+
+                comment.save()
+                
         return redirect('listing_detail', pk=listing.pk)
     
     is_watching = False

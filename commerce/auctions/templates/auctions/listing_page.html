@@ -53,7 +53,9 @@
                 {% endif %}
                 
                 {% if listing.user == user %}
-                    <button type="submit" name="close_auction" class="btn btn-danger">❎ Close Auction</button>
+                    <button type="submit" name="close_auction" class="btn btn-danger">
+                        ❎ Close Auction
+                    </button>
                 {% endif %}
             </form>
         {% endif %}
@@ -80,14 +82,21 @@
     <!-- 3. Comments Requirement -->
     <div class="comments-section">
         <h2>Comments</h2>
-        <span>Add a Comment:</span>
-        <form action="">
-            {% csrf_token %}
-            {{commentform}}
-            <button>Post Comment</button>
-        </form>
 
-        <span>All the comments</span>
+         <h3>Add A Comment:</h3>
+        {% if user.is_authenticated %}
+            <form action="{% url 'listing_detail' listing.pk %}" method="post">
+                {% csrf_token %}
+                {{ commentform.as_p }}
+                <button type="submit" name="add_comment" class="btn comment-btn">
+                    Post Comment
+                </button>
+            </form>
+        {% else %}
+            <span>Sign in to be able to add a comment.</span>
+        {% endif %}
+
+        <h3>All The Comments</h3>
         {% for comment in comments %}
             <div class="comment-block">
                 <span><strong>{{comment.user}}</strong> on {{comment.create_date}}</span>
