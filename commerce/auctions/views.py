@@ -3,6 +3,7 @@ from django.db import IntegrityError
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render, redirect
 from django.urls import reverse
+from django.contrib import messages
 
 from .models import User, AuctionListing, Bid, Comment
 from .forms import NewListingForm, BidForm, CommentForm
@@ -88,22 +89,60 @@ def listing_detail(request, pk):
     listing = AuctionListing.objects.get(pk=pk)
     bids = Bid.objects.filter(listing=listing.pk).count()
     comments = Comment.objects.filter(listing=listing.pk).all()
-    bidform = BidForm()
-    commentform = CommentForm()
 
     if request.method == 'POST':
         if 'add_watchlist' in request.POST:
             listing.watchlist.add(request.user)
         elif 'remove_watchlist' in request.POST:
             listing.watchlist.remove(request.user)
-        elif ''
+        elif 'place_bid' in request.POST:
+            
+            bidform = BidForm(request.POST)
+           
+            if bidform.is_valid():
 
+                user_bid = bidform.cleaned_data['bid']
+                
+                has_bids = listing.bid_set.exists()
+                
+                if has_bids and user_bid <= listing.current_price:
+                    messages.error(request, "Bid must be greater than the current highest bid.")
+                
+                elif not has_bids and user_bid < listing.start_bid:
+                    messages.error(request, "Bid must be at least as large as the starting bid.")
+                
+                else:
+                    bid = bidform.save(commit=False)
+                    bid.user = request.user
+                    bid.listing = listing
+                    bid.save()
+                    messages.success(request, "Your Bid is placed successfully.")
+            else:
+                messages.error(request, "Please enter a valid numeric bid.")    
+        elif 'close_auction' in request.POST:
+            if listing.user == request.user:
+                highest_bid = Bid.objects.filter(listing=listing).order_by('-bid').first()
+                if highest_bid:
+                    listing.winner = highest_bid.user
+                    messages.success(request, f"Auction closed. Winner is {highest_bid.user.username}.")
+                else:
+                    listing.winner = None 
+                    messages.info(request, "Auction closed with no bids.")
+
+                listing.active = False
+                listing.save()
+            else:
+                messages.error(request, "You do not have permission to close this auction.")
+  
         return redirect('listing_detail', pk=listing.pk)
     
     is_watching = False
     if request.user.is_authenticated:
         is_watching = listing.watchlist.filter(id=request.user.id).exists()  
     
+    bidform = BidForm()
+    commentform = CommentForm()
+
     return render(request, 'auctions/listing_page.html',
                   {
                       "listing": listing,
