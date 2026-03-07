@@ -162,3 +162,6 @@ def listing_detail(request, pk):
                       "bidform": bidform,
                       "commentform": commentform,
                   })
+
+def watchlist(request):
+    return render(request, 'auction/watchlist.html')
