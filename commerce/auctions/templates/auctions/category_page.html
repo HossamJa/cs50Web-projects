@@ -1,0 +1,16 @@
+{% extends "auctions/layout.html" %}
+
+{% block body %}
+    <h1>{{ category }}</h1> 
+
+    <div>
+        {% for listing in category_listings %}
+            {% include 'auctions/includes/listing_card.html' %}
+        {% empty %}
+            <span>
+                No Available Listings in this Category.
+            </span>
+        {% endfor %}
+    </div>
+    
+{% endblock %}

@@ -1,0 +1,7 @@
+<div class="listing-card">
+    <img src="{{listing.image_url}}" alt="thumbnail image for {{listing.title}}">
+    <h2><a href="{% url 'listing_detail' listing.pk %}">{{listing.title}}</a></h2>
+    <span class="price">Price: ${{listing.current_price}}</span>
+    <p>{{listing.description|truncatechars:50}}</p>
+    <span class="created-at">Created at {{listing.create_datetime}}</span>
+</div>
