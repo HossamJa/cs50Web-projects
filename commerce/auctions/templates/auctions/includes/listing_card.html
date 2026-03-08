@@ -1,7 +1,48 @@
-<div class="listing-card">
-    <img src="{{listing.image_url}}" alt="thumbnail image for {{listing.title}}">
-    <h2><a href="{% url 'listing_detail' listing.pk %}">{{listing.title}}</a></h2>
-    <span class="price">Price: ${{listing.current_price}}</span>
-    <p>{{listing.description|truncatechars:50}}</p>
-    <span class="created-at">Created at {{listing.create_datetime}}</span>
+<div class="card h-100 border-0 shadow-sm listing-card">
+    <div class="position-relative">
+        <img src="{{ listing.image_url|default:'https://via.placeholder.com/300x200?text=No+Image+Available' }}" 
+             class="card-img-top" 
+             alt="{{ listing.title }}"
+             style="height: 200px; object-fit: cover;">
+        
+        <div class="position-absolute top-0 end-0 m-2">
+            {% if user.is_authenticated %}
+                {% if listing in user.watchlist.all %}
+                    <span class="badge bg-white shadow-sm py-2 px-2 rounded-circle" title="In your watchlist">
+                        <i class="fa-solid fa-heart text-danger"></i>
+                    </span>
+                {% else %}
+                    <span class="badge bg-white bg-opacity-75 shadow-sm py-2 px-2 rounded-circle" title="Add to watchlist">
+                        <i class="fa-regular fa-heart text-muted"></i>
+                    </span>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card-body d-flex flex-column">
+        <h5 class="card-title mb-1 text-truncate">
+            <a href="{% url 'listing_detail' listing.pk %}" class="text-decoration-none text-dark stretched-link">
+                {{ listing.title }}
+            </a>
+        </h5>
+        
+        <div class="price-tag mb-2">
+            <span class="text-muted small">Current Bid:</span>
+            <span class="fs-5 fw-bold text-success">${{ listing.current_price }}</span>
+        </div>
+
+        <p class="card-text text-muted small flex-grow-1">
+            {{ listing.description|truncatechars:80 }}
+        </p>
+    </div>
+
+    <div class="card-footer bg-transparent border-top-0 pb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+                <i class="fa-regular fa-clock me-1"></i> {{ listing.create_datetime|date:"M d" }}
+            </small>
+            <span class="btn btn-sm btn-outline-primary rounded-pill px-3">View Item</span>
+        </div>
+    </div>
 </div>

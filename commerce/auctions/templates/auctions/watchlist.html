@@ -1,16 +1,24 @@
 {% extends "auctions/layout.html" %}
 
 {% block body %}
-    <h1>Watchlist</h1>
+    <div class="mb-4">
+        <h2 class="fw-bold"><i class="fa-solid fa-heart text-danger me-2"></i>Your Watchlist</h2>
+        <p class="text-muted">Items you are keeping an eye on.</p>
+    </div>
 
-    <div>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4">
         {% for listing in user.watchlist.all %}
-            {% include 'auctions/includes/listing_card.html' %}
+            <div class="col">
+                {% include 'auctions/includes/listing_card.html' %}
+            </div>
         {% empty %}
-            <span>
-                No listings In Your Watchlist.
-            </span>
+            <div class="col-12 text-center py-5">
+                <div class="text-muted opacity-50 mb-3">
+                    <i class="fa-regular fa-heart fa-4x"></i>
+                </div>
+                <h4 class="text-muted">Your watchlist is empty</h4>
+                <a href="{% url 'index' %}" class="btn btn-outline-primary rounded-pill mt-3">Browse Active Listings</a>
+            </div>
         {% endfor %}
     </div>
-    
 {% endblock %}

@@ -1,18 +1,41 @@
 {% extends "auctions/layout.html" %}
 
 {% block body %}
-    <h1>Categories</h1>
-
-    <div>
-        <ul>
-            {% for category in categories %}
-                <li>
-                    <a href="{% url 'category' category.0 %}">
-                        <span>{{ category.1 }}</span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
+    <div class="text-center mb-5">
+        <h1 class="fw-bold">Browse by Category</h1>
+        <p class="text-muted">Find exactly what you're looking for.</p>
     </div>
-    
+
+    <div class="row g-3 justify-content-center">
+        {% for category in categories %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'category' category.0 %}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm text-center py-4 px-2 category-card">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                    <i class="fa-solid fa-layer-group text-primary opacity-50"></i>
+                                </div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-0">{{ category.1 }}</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+
+    <style>
+        .category-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .category-card:hover {
+            background-color: var(--primary-color);
+            transform: translateY(-5px);
+        }
+        .category-card:hover h6, .category-card:hover i {
+            color: white !important;
+            opacity: 1 !important;
+        }
+    </style>
 {% endblock %}

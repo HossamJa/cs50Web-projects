@@ -4,13 +4,14 @@ from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 
 from .models import User, AuctionListing, Bid, Comment, CATEGORY_CHOICES
 from .forms import NewListingForm, BidForm, CommentForm
 
 
 def index(request):
-    listings = AuctionListing.objects.all().order_by('-create_datetime')
+    listings = AuctionListing.objects.filter(active=True).order_by('-create_datetime')
     return render(request, "auctions/index.html", {"listings": listings})
 
 
@@ -66,6 +67,7 @@ def register(request):
         return render(request, "auctions/register.html")
 
 
+@login_required
 def new_listing(request):
 
     if request.method == 'POST':
@@ -119,6 +121,7 @@ def listing_detail(request, pk):
                     messages.success(request, "Your Bid is placed successfully.")
             else:
                 messages.error(request, "Please enter a valid numeric bid.")    
+        
         elif 'close_auction' in request.POST:
             if listing.user == request.user:
                 highest_bid = Bid.objects.filter(listing=listing).order_by('-bid').first()
@@ -164,8 +167,10 @@ def listing_detail(request, pk):
                   })
 
 
+@login_required
 def watchlist(request):
     return render(request, 'auctions/watchlist.html')
+
 
 def categories(request):
     return render(request, 'auctions/categories.html', {"categories": CATEGORY_CHOICES})

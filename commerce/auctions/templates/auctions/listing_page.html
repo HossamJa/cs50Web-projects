@@ -1,110 +1,170 @@
 {% extends "auctions/layout.html" %}
 
 {% block body %}
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item active">{{ listing.category|default:"General" }}</li>
+        </ol>
+    </nav>
 
-    <!-- 1. Global Messages (shows errors for bidding, watchlist, etc.) -->
     {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-        {% endfor %}
+        <div class="messages-container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0 rounded-4 d-flex align-items-center" role="alert">
+                    <div class="me-3">
+                        {% if message.tags == 'success' %}
+                            <i class="fa-solid fa-circle-check fs-4"></i>
+                        {% elif message.tags == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation fs-4"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info fs-4"></i>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="fw-medium">
+                        {{ message }}
+                    </div>
+
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
     {% endif %}
-    
-    <h1>{{listing.title}}</h1>
 
-    {% if watchlisted %}    
-        <div class="watchlist"><span>Watchlist</span></div>
-    {% endif %} 
-
-    <div class="listing-image">
-        <img src="{{listing.image_url}}" alt="Image for {{listing.title}}">
-    </div>
-    <span class="list-price">${{listing.current_price}}</span>
-    <ul>
-        <li>Listed by: <strong>{{listing.user}}</strong></li> on {{listing.create_datetime}}
-        <li>Category: 
-            {% if listing.category %}
-                {{listing.category}}
-            {% else %}
-                No Category Listed
-            {% endif %}
-        </li>
-    </ul>
-    <span class="bid-info">
-        Start Bid: ${{listing.start_bid}} 
-        {{bids}} bid(s) so far. Your bid is the current bid
-    </span>
-
-    {% if listing.active %}
-        {% if user.is_authenticated %}
-            <!-- Bidding Form -->
-            <form action="{% url 'listing_detail' listing.pk %}" method="post">
-                {% csrf_token %}
-                {{ bidform.as_p }}
-                <button type="submit" name="place_bid" class="btn btn-bid">Place Bid</button>
-            </form>
-
-            <!-- Watchlist & Admin Controls -->
-            <form action="{% url 'listing_detail' listing.pk %}" method="post" class="mt-2">
-                {% csrf_token %}
-                {% if watchlisted %}
-                    <button type="submit" name="remove_watchlist" class="btn btn-secondary">Remove from Watchlist</button>
-                {% else %} 
-                    <button type="submit" name="add_watchlist" class="btn btn-primary">💙 Add to Watchlist</button>    
-                {% endif %}
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <img src="{{ listing.image_url|default:'https://via.placeholder.com/600x400' }}" 
+                     class="img-fluid w-100" 
+                     alt="{{ listing.title }}"
+                     style="max-height: 500px; object-fit: contain; background: #fff;">
                 
-                {% if listing.user == user %}
-                    <button type="submit" name="close_auction" class="btn btn-danger">
-                        ❎ Close Auction
-                    </button>
+                {% if watchlisted %}
+                    <div class="position-absolute top-0 end-0 m-3">
+                        <span class="badge bg-primary shadow px-3 py-2 rounded-pill">
+                            <i class="fa-solid fa-heart me-1"></i> Watchlisted
+                        </span>
+                    </div>
                 {% endif %}
-            </form>
-        {% endif %}
+            </div>
+        </div>
 
-    {% else %}
-        <!-- 2. Closed Status & Winner Requirement -->
-        <div class="alert alert-dark">Status: Closed</div>
-        {% if user.is_authenticated and listing.winner == user %}
-            <div class="alert alert-success">🎉 Congrats! You won this auction!</div>
-        {% endif %}
-    {% endif %}
+        <div class="col-lg-5">
+            <div class="sticky-top" style="top: 100px;">
+                <h1 class="fw-bold mb-1">{{ listing.title }}</h1>
+                <p class="text-muted small mb-4">
+                    Listed by <span class="text-primary fw-semibold">{{ listing.user }}</span> 
+                    &bull; {{ listing.create_datetime|date:"M d, Y" }}
+                </p>
 
-    <div class="description">
-        <h2>Listing Description</h2>
-        <p>
-            {% if listing.description %}
-                {{listing.description}}
-            {% else %}
-                No description for this listing.
-            {% endif %}
-        </p>
+                <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+                    <div class="mb-4">
+                        <span class="text-muted d-block small mb-1">Current Bid</span>
+                        <div class="d-flex align-items-baseline">
+                            <h2 class="text-success fw-bold mb-0">${{ listing.current_price }}</h2>
+                            <small class="text-muted ms-2">[{{ bids }} bids so far]</small>
+                        </div>
+                        <p class="text-muted small mt-1">Starting bid was: ${{ listing.start_bid }}</p>
+                    </div>
+
+                    {% if listing.active %}
+                        {% if user.is_authenticated %}
+                            <form action="{% url 'listing_detail' listing.pk %}" method="post" class="mb-3">
+                                {% csrf_token %}
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text bg-white border-end-0">$</span>
+                                    {{ bidform.bid }} 
+                                    <button type="submit" name="place_bid" class="btn btn-primary px-4 fw-bold">Place Bid</button>
+                                </div>
+                                <small class="text-muted italic">Enter at least ${{ listing.current_price|add:1 }}</small>
+                            </form>
+
+                            <div class="d-grid gap-2">
+                                <form action="{% url 'listing_detail' listing.pk %}" method="post">
+                                    {% csrf_token %}
+                                    {% if watchlisted %}
+                                        <button type="submit" name="remove_watchlist" class="btn btn-outline-secondary w-100 rounded-pill">
+                                            <i class="fa-solid fa-heart-crack me-2"></i>Remove from Watchlist
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" name="add_watchlist" class="btn btn-outline-primary w-100 rounded-pill">
+                                            <i class="fa-regular fa-heart me-2"></i>Add to Watchlist
+                                        </button>
+                                    {% endif %}
+
+                                    {% if listing.user == user %}
+                                        <button type="submit" name="close_auction" class="btn btn-danger w-100 rounded-pill mt-2">
+                                            <i class="fa-solid fa-gavel me-2"></i>Close Auction
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-light border text-center">
+                                <a href="{% url 'login' %}" class="fw-bold">Log in</a> to place a bid.
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-dark text-center py-3">
+                            <i class="fa-solid fa-lock me-2"></i> This auction is closed.
+                        </div>
+                        {% if user.is_authenticated and listing.winner == user %}
+                            <div class="alert alert-success text-center py-4 shadow-sm">
+                                <h4 class="alert-heading">🎊 You Won!</h4>
+                                <p class="mb-0">Congratulations, you've secured this item!</p>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <h4 class="fw-bold border-bottom pb-2">Description</h4>
+            <div class="text-muted lh-lg mt-3">
+                {{ listing.description|default:"No description provided for this item."|linebreaks }}
+            </div>
+        </div>    
     </div>
 
-    <!-- 3. Comments Requirement -->
-    <div class="comments-section">
-        <h2>Comments</h2>
+    <div class="row mt-5">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+                <h4 class="fw-bold mb-4">Questions & Comments</h4>
+                
+                {% if user.is_authenticated %}
+                    <form action="{% url 'listing_detail' listing.pk %}" method="post" class="mb-4">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ commentform.content }}
+                        </div>
+                        <button type="submit" name="add_comment" class="btn btn-dark btn-sm rounded-pill px-4">Post Comment</button>
+                    </form>
+                {% endif %}
 
-         <h3>Add A Comment:</h3>
-        {% if user.is_authenticated %}
-            <form action="{% url 'listing_detail' listing.pk %}" method="post">
-                {% csrf_token %}
-                {{ commentform.as_p }}
-                <button type="submit" name="add_comment" class="btn comment-btn">
-                    Post Comment
-                </button>
-            </form>
-        {% else %}
-            <span>Sign in to be able to add a comment.</span>
-        {% endif %}
-
-        <h3>All The Comments</h3>
-        {% for comment in comments %}
-            <div class="comment-block">
-                <span><strong>{{comment.user}}</strong> on {{comment.create_date}}</span>
-                <p>{{comment.content}}</p>
-            </div>    
-        {% empty %}
-            <span>No Comments Yet.</span>
-        {% endfor %}
+                <div class="comments-list">
+                    {% for comment in comments %}
+                        <div class="d-flex mb-4">
+                            <div class="flex-shrink-0">
+                                <div class="bg-light rounded-circle text-center" style="width: 40px; height: 40px; line-height: 40px;">
+                                    <i class="fa-solid fa-user text-muted"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="bg-light rounded-4 p-3">
+                                    <h6 class="fw-bold mb-1 small">{{ comment.user }} <span class="text-muted fw-normal ms-2">{{ comment.create_date|date:"M d" }}</span></h6>
+                                    <p class="mb-0 small text-secondary">{{ comment.content }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted text-center py-4 small">No comments yet. Be the first to ask a question!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
     </div>
-
 {% endblock %}
