@@ -186,3 +186,11 @@ def category(request, ctgry_name):
             "category": ctgry_title,
             "category_listings": listings
         })
+
+@login_required 
+def won_listings(request):
+    listings_won = AuctionListing.objects.filter(active=False, winner=request.user)
+
+    return render(request, "auctions/won_listings.html", {
+        "listings": listings_won
+    })

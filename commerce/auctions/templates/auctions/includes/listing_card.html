@@ -28,8 +28,14 @@
         </h5>
         
         <div class="price-tag mb-2">
-            <span class="text-muted small">Current Bid:</span>
-            <span class="fs-5 fw-bold text-success">${{ listing.current_price }}</span>
+            {% if not listing.active and listing.winner == user %}
+                <span class="text-muted small">Final Price:</span>
+                <span class="fs-5 fw-bold text-success">${{ listing.current_price }}</span>
+                <div class="small text-success fw-semibold"><i class="fa-solid fa-crown me-1"></i> Winning Bid</div>
+            {% else %}
+                <span class="text-muted small">Current Bid:</span>
+                <span class="fs-5 fw-bold text-primary">${{ listing.current_price }}</span>
+            {% endif %}
         </div>
 
         <p class="card-text text-muted small flex-grow-1">
