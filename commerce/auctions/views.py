@@ -194,3 +194,7 @@ def won_listings(request):
     return render(request, "auctions/won_listings.html", {
         "listings": listings_won
     })
+
+
+def custom_page_not_found_view(request, exception):
+    return render(request, '404.html', status=404)
