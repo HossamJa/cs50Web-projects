@@ -6,6 +6,13 @@ This project replicates core features of modern email platforms like Gmail, incl
 
 ---
 
+## ▶️ Demo Video
+
+[![Watch the Demo Video](https://img.youtube.com/vi/i3vu0MjLu08/maxresdefault.jpg)](https://youtu.be/i3vu0MjLu08)
+
+
+---
+
 # 🚀 Features
 
 ## 📬 Mailbox Navigation
@@ -17,6 +24,17 @@ This project replicates core features of modern email platforms like Gmail, incl
   * Sender
   * Subject
   * Timestamp
+
+#### Screenshots:
+
+**Inbox**
+![inbox](screenshots\inbox.PNG)
+
+**Sent**
+![sent](screenshots/sent.PNG)
+
+**Archived**
+![archived](screenshots/archive.PNG)
 
 ---
 
@@ -32,6 +50,9 @@ This project replicates core features of modern email platforms like Gmail, incl
   * Body
 * Emails are automatically marked as **read** when opened
 
+**Screenshot**
+![email view](screenshots/email-view.PNG)
+
 ---
 
 ## ✉️ Compose Email
@@ -45,6 +66,9 @@ This project replicates core features of modern email platforms like Gmail, incl
 * Uses `POST /emails` API request
 * Redirects to **Sent mailbox** after sending
 
+**Screenshot**
+![compose](screenshots/compose-email.PNG)
+
 ---
 
 ## 🔁 Reply Functionality
@@ -56,6 +80,9 @@ This project replicates core features of modern email platforms like Gmail, incl
   * Adds `Re:` to subject (if not already present)
   * Includes original message with timestamp
 
+**Screenshot**
+![reply](screenshots/reply.PNG)
+
 ---
 
 ## 📦 Archive / Unarchive
@@ -65,6 +92,9 @@ This project replicates core features of modern email platforms like Gmail, incl
 * Button dynamically changes based on state
 * Emails are updated using `PUT` requests
 
+**Screenshot**
+![archived](screenshots/archived-email.PNG)
+
 ---
 
 ## 📊 Read / Unread Status
@@ -72,6 +102,9 @@ This project replicates core features of modern email platforms like Gmail, incl
 * Unread emails → white background
 * Read emails → gray background
 * Fully compliant with CS50 requirements
+
+**Screenshot**
+![read/unread](screenshots/read-unread.PNG)
 
 ---
 
@@ -83,6 +116,9 @@ This project replicates core features of modern email platforms like Gmail, incl
   * Email sent successfully
   * Invalid recipient errors
 * Styled using Bootstrap alerts
+
+**Screenshot**
+![notification](screenshots/success-notification.PNG)
 
 ---
 
@@ -180,13 +216,13 @@ http://127.0.0.1:8000/
 
 # 🎯 CS50 Requirements Fulfilled
 
-✅ Send Mail
-✅ Load Mailboxes (Inbox, Sent, Archive)
-✅ View Email
-✅ Mark Email as Read
-✅ Archive / Unarchive Emails
-✅ Reply to Emails
-✅ SPA behavior (no full page reloads)
+- ✅ Send Mail
+- ✅ Load Mailboxes (Inbox, Sent, Archive)
+- ✅ View Email
+- ✅ Mark Email as Read
+- ✅ Archive / Unarchive Emails
+- ✅ Reply to Emails
+- ✅ SPA behavior (no full page reloads)
 
 ---
 
