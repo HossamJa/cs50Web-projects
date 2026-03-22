@@ -1,0 +1,160 @@
+/* General */
+body {
+    background: linear-gradient(135deg, #eef2f7, #f8f9fa);
+    font-family: 'Inter', sans-serif;
+}
+
+.mail-app {
+    max-width: 900px;
+    min-width: 600px;
+    padding-top: 15px;
+    margin: auto;
+}
+
+/* Header */
+.mail-header h4 {
+    font-weight: 500;
+}
+
+/* Navigation */
+.mail-nav button {
+    border-radius: 20px;
+    padding: 6px 16px;
+}
+
+/* Email List */
+.mail-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 120px;
+    gap: 10px;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+    transition: 0.2s ease;
+    box-shadow: inset 0 -1px 0 0 rgba(100, 121, 143, 0.12);
+}
+
+/* Read / Unread */
+.mail-row.unread {
+    background-color: #ffffff;
+    font-weight: 600;
+}
+
+.mail-row.read {
+    background-color: #f8f9fa;
+    color: #6c757d;
+}
+
+.mail-row:hover {
+    background-color: #f1f3f5;
+}
+
+/* Email Content */
+#email-content {
+    padding: 10px;
+}
+
+#email-content h2 {
+    margin-bottom: 10px;
+}
+
+#email-content p {
+    margin: 5px 0;
+}
+
+/* Buttons inside email */
+#email-content button {
+    margin-right: 10px;
+}
+
+/* Compose */
+#compose-view textarea {
+    resize: none;
+}
+
+/* Row elements*/
+.sender, .subject {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.date {
+    text-align: right;
+    font-size: 10px;
+}
+
+/* Email Header */
+.email-header {
+    gap: 20px;
+}
+
+/* Archive Button */
+.archive-btn {
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+}
+
+/* Reply Button */
+.reply-btn {
+    border-radius: 20px;
+    padding: 6px 18px;
+    font-weight: 500;
+}
+
+/* Email Body */
+.email-body {
+    line-height: 1.6;
+    font-size: 15px;
+}
+
+/* Footer spacing */
+.email-footer {
+    margin-top: 10px;
+}
+
+/* Small hover effect */
+.archive-btn:hover {
+    background-color: #f1f3f5;
+    color: black;
+}
+
+/* Auth Pages Layout */
+.auth-container {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Card */
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 10px;
+}
+
+/* Inputs */
+.auth-card input {
+    height: 45px;
+    border-radius: 8px;
+}
+
+/* Button */
+.auth-card .btn {
+    height: 45px;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+/* Links */
+.auth-card a {
+    text-decoration: none;
+}
+
+.auth-card a:hover {
+    text-decoration: underline;
+}
