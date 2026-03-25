@@ -3,6 +3,9 @@
 
 {% block body %}
     <div class="feed">
+        <div id="page-title">
+
+        </div>
 
         {% if user.is_authenticated %}
             <div id="alert-container"></div>
@@ -18,11 +21,10 @@
             </div>
         {% endif %}
 
-        <div class="all-posts" >
-            All Posts ...
+        <div class="posts_area" >
+
         </div>
     </div>
-    <script src="{% static 'network/index.js' %}">
-        const csrftoken = '{{ csrf_token }}';
-    </script>
+
+    <script src="{% static 'network/index.js' %}"></script>
 {% endblock %}

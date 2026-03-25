@@ -2,11 +2,12 @@ import json
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
+from django.core.paginator import Paginator
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 
-from .models import User, Post
+from .models import User, Post, Follow
 
 
 def index(request):
@@ -52,6 +53,39 @@ def create_post(request):
         "message": "Post published successfully.",
         "post": post.serialize()
     }, status=201)
+
+
+def posts(request, page):
+
+    if page == 'index':
+        posts = Post.objects.all()
+
+    elif page == 'following':
+        
+        # Authentication Check
+        if not request.user.is_authenticated:
+            return JsonResponse({"error": "Login required."}, status=403)
+        
+        posts = Post.objects.filter(
+            user__in=request.user.following.values_list('following', flat=True)
+        )
+
+    else:
+        return JsonResponse({"error": "Invalid page."}, status=400)
+
+    # Pagination
+    page_number = request.GET.get('page', 1)
+    paginator = Paginator(posts, 10)
+
+    page_obj = paginator.get_page(page_number)
+
+    return JsonResponse({
+        "posts": [post.serialize() for post in page_obj],
+        "has_next": page_obj.has_next(),
+        "has_previous": page_obj.has_previous(),
+        "page_number": page_obj.number,
+        "total_pages": paginator.num_pages
+    })
 
 def login_view(request):
     if request.method == "POST":

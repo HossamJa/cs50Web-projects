@@ -1,7 +1,17 @@
 body {
-    margin: 0;
+    background-color: azure;
 }
+
 .feed {
+    margin: 15px;
+}
+
+.new-post {
     padding: 15px;
     background-color: aliceblue;
+}
+
+.all-posts {
+    margin: 10px;
+    background-color: white;
 }

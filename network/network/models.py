@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-
+from django.core.exceptions import ValidationError
 
 class User(AbstractUser):
     pass
@@ -54,5 +54,10 @@ class Follow(models.Model):
     class Meta:
         unique_together = ('follower', 'following')
 
-    def __str__(self):
-        return f"{self.follower} follows {self.following}"
+    def clean(self):
+        if self.follower == self.following:
+            raise ValidationError("Users cannot follow themselves.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
