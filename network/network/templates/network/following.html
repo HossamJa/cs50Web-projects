@@ -1,0 +1,18 @@
+{% extends "network/layout.html" %}
+{% load static %}
+
+{% block body %}
+    <div class="following">
+        <div id="page-title"></div>
+        <div class="posts_area following"></div>
+    </div>
+
+    <script type="module">
+        import {load_posts} from "{% static 'network/index.js' %}";
+
+        document.addEventListener('DOMContentLoaded', () => {
+            load_posts('following');
+        });   
+    </script>
+
+{% endblock %}

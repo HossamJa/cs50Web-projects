@@ -5,9 +5,7 @@
     <body data-page="index">
         
     <div class="feed">
-        <div id="page-title">
-
-        </div>
+        <div id="page-title"></div>
 
         {% if user.is_authenticated %}
             <div id="alert-container"></div>
@@ -24,9 +22,7 @@
             </div>
         {% endif %}
 
-        <div class="posts_area index" >
-
-        </div>
+        <div class="posts_area index" ></div>
     </div>
 
     <script type="module" src="{% static 'network/index.js' %}"></script>

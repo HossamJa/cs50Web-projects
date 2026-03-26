@@ -12,6 +12,17 @@ document.addEventListener('DOMContentLoaded', function() {
     if (page === 'index') {
         load_posts('index');
     };
+
+    const following_page = document.querySelector('#following');
+    if (following_page) {
+        following_page.addEventListener('click', () => {
+            const new_post_area =document.querySelector('.new-post');
+            if (new_post_area){
+               new_post_area.style.display = 'none';
+            }
+            load_posts('following');
+        });
+    };
 });
 
 async function create_post() {

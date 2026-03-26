@@ -133,6 +133,10 @@ def follow_toggle(request, user_id):
         "followers_count": target_user.followers.count()
     })
 
+@login_required
+def following(request):
+    return render(request, 'network/following.html')
+
 def login_view(request):
     if request.method == "POST":
 
