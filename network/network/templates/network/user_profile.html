@@ -1,0 +1,41 @@
+{% extends "network/layout.html" %}
+{% load static %}
+
+{% block body %}
+<div id="profile" data-user-id="{{id}}">
+    <div id="alert-container"></div>
+    <div class="profile-data">
+        <h1>{{username}}</h1>
+        <span id="posts-count">{{profile_data.posts_count}} Posts</span>
+        <span id="followers-count">{{profile_data.followers_count}} Followers</span>
+        <span id="following-count">{{profile_data.following_count}} Following</span>
+    </div>
+    <div class="bio-section">
+        Epic Fantasy Fiction Books and Worldbuilding. 
+        An adventure of Castles, Swords, Monsters and Medieval 
+        Fantasy Magic awaits you in the Tauverald Series.
+    </div>
+
+    <div id="btns_area">
+        {% if user.is_authenticated and user.pk != id %}
+            {% csrf_token %}
+            <button 
+                class="profile-btn" 
+                id="follow-btn"
+                data-user-id="{{ id }}"
+                data-following="{{ following|yesno:'true,false' }}"
+            >
+            </button>
+        {% elif user.pk == id %}
+            <button class="profile-btn" id="edit">⚙ Edit Profile</button>
+        {% endif %}
+    </div>
+
+    <div class="posts_area profile">
+
+    </div>
+</div>
+
+<script type="module" src="{% static 'network/profile.js' %}"></script>
+
+{% endblock %}

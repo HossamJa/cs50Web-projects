@@ -1,13 +1,17 @@
 document.addEventListener('DOMContentLoaded', function() {
     const post_form = document.querySelector("#post-form")
-    if (post_form !== null) {
+    if (post_form) {
         post_form.addEventListener('submit', (event) => {
             event.preventDefault();
             create_post();
         });
-    }
+    };
 
-    load_posts('index');
+    const page = document.body.dataset.page;
+
+    if (page === 'index') {
+        load_posts('index');
+    };
 });
 
 async function create_post() {
@@ -15,7 +19,7 @@ async function create_post() {
     btn.disabled = true;
 
     const textarea = document.querySelector('#post-text');
-    post_text = textarea.value;
+    const post_text = textarea.value;
 
     // get the csrftoken from django template
     const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -51,46 +55,33 @@ async function create_post() {
     btn.disabled = false;
 }
 
+export async function load_posts(page, page_number = 1, user_id = null) {
 
-function show_alert(message, type = 'success') {
+    if (page !== 'profile') { 
+        const page_title = document.querySelector('#page-title');
 
-  const container = document.querySelector('#alert-container');
-
-  const alert = document.createElement('div');
-  alert.className = `alert alert-${type} alert-dismissible fade show`;
-  alert.role = 'alert';
-
-  alert.innerHTML = `
-    ${message}
-    <button type="button" class="close" data-dismiss="alert">&times;</button>
-  `;
-
-  container.appendChild(alert);
-
-  // auto remove after 3s
-  setTimeout(() => {
-    alert.remove();
-  }, 3000);
-}
-
-async function load_posts(page, page_number = 1) {
-
-    const page_title = document.querySelector('#page-title');
-
-    switch(page) {
-        case 'index':
-            page_title.innerHTML = "<h1>All Posts</h1>";
-            break;
-        case 'following':
-            page_title.innerHTML = "<h1>Following</h1>";
-            break;
-    }
+        switch(page) {
+            case 'index':
+                page_title.innerHTML = "<h1>All Posts</h1>";
+                break;
+            case 'following':
+                page_title.innerHTML = "<h1>Following</h1>";
+                break;
+        };
+    };
 
     const posts_area = document.querySelector('.posts_area');
     posts_area.innerHTML = ''; // clear old posts
 
+    let url = `/posts/${page}?page=${page_number}`;
+    
+    // See if the posts are for a profile page
+    if (page === 'profile' && user_id) {
+        url += `&user_id=${user_id}`;
+    }
+
     try {
-        const response = await fetch(`/posts/${page}?page=${page_number}`);
+        const response = await fetch(url);
 
         if (!response.ok) {
             throw new Error('Failed to fetch posts');
@@ -113,7 +104,9 @@ async function load_posts(page, page_number = 1) {
 
             card.innerHTML = `
                 <div class="post-meta">
-                    <span class="post-user">${post.user}</span>
+                    <a href="/profile/${post.user_id}">
+                        <span class="post-user">${post.user}</span>
+                    </a>
                     <span class="post-date">${post.created_at}</span>
                 </div>
                 <div class="post-content">
@@ -139,14 +132,14 @@ async function load_posts(page, page_number = 1) {
         if (data.has_previous) {
             const prev = document.createElement('button');
             prev.textContent = 'Previous';
-            prev.onclick = () => load_posts(page, page_number - 1);
+            prev.onclick = () => load_posts(page, page_number - 1, user_id);
             pagination.appendChild(prev);
         }
 
         if (data.has_next) {
             const next = document.createElement('button');
             next.textContent = 'Next';
-            next.onclick = () => load_posts(page, page_number + 1);
+            next.onclick = () => load_posts(page, page_number + 1, user_id);
             pagination.appendChild(next);
         }
 
@@ -156,4 +149,27 @@ async function load_posts(page, page_number = 1) {
         console.error(error);
         posts_area.innerHTML = '<p class="text-danger">Error loading posts.</p>';
     }
+}
+
+// Helper
+
+export function show_alert(message, type = 'success') {
+
+  const container = document.querySelector('#alert-container');
+
+  const alert = document.createElement('div');
+  alert.className = `alert alert-${type} alert-dismissible fade show`;
+  alert.role = 'alert';
+
+  alert.innerHTML = `
+    ${message}
+    <button type="button" class="close" data-dismiss="alert">&times;</button>
+  `;
+
+  container.appendChild(alert);
+
+  // auto remove after 3s
+  setTimeout(() => {
+    alert.remove();
+  }, 3000);
 }

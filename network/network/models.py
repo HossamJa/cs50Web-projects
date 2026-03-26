@@ -3,7 +3,12 @@ from django.db import models
 from django.core.exceptions import ValidationError
 
 class User(AbstractUser):
-    pass
+    def profile_data(self):
+        return {
+            'followers_count': self.followers.count(),
+            'following_count': self.following.count(),
+            'posts_count': self.posts.count()
+        }
 
 class Post(models.Model):
     user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="posts")
@@ -18,6 +23,7 @@ class Post(models.Model):
         return {
             "id": self.id,
             "user": self.user.username,
+            "user_id": self.user.pk,
             "body_text": self.body_text,
             "created_at": self.created_at.strftime("%b %d %Y, %I:%M %p"),
             "likes_count": self.likes.count(),

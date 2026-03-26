@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from . import views
@@ -10,4 +9,7 @@ urlpatterns = [
     path("register", views.register, name="register"),
     path("create_post", views.create_post, name="create_post"),
     path("posts/<str:page>", views.posts, name="posts"),
+    path('profile/<int:user_id>', views.profile_page, name="profile_page"),
+    path('follow/<int:user_id>', views.follow_toggle, name='follow_toggle'),
+    
 ]

@@ -3,11 +3,10 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.core.paginator import Paginator
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import render
+from django.http import HttpResponseRedirect, JsonResponse
+from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
-
-from .models import User, Post, Follow
+from .models import User, Post, Follow 
 
 
 def index(request):
@@ -55,7 +54,7 @@ def create_post(request):
     }, status=201)
 
 
-def posts(request, page):
+def posts(request, page, profile_id=None):
 
     if page == 'index':
         posts = Post.objects.all()
@@ -69,6 +68,9 @@ def posts(request, page):
         posts = Post.objects.filter(
             user__in=request.user.following.values_list('following', flat=True)
         )
+    elif page == 'profile':
+        user_id = request.GET.get('user_id')
+        posts = Post.objects.filter(user__id=user_id)
 
     else:
         return JsonResponse({"error": "Invalid page."}, status=400)
@@ -85,6 +87,50 @@ def posts(request, page):
         "has_previous": page_obj.has_previous(),
         "page_number": page_obj.number,
         "total_pages": paginator.num_pages
+    })
+
+
+@login_required
+def profile_page(request, user_id):
+
+    user = get_object_or_404(User, pk=user_id) # handels user not found
+
+    is_following =  Follow.objects.filter(
+        follower=request.user,
+        following_id=user_id
+    ).exists()
+    return render(request, "network/user_profile.html", {
+            'id' : user_id,
+            'username': user.username,
+            'profile_data': user.profile_data(),
+            'following' : is_following
+        })
+
+@login_required
+def follow_toggle(request, user_id):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+
+    target_user = User.objects.get(pk=user_id)
+
+    if target_user == request.user:
+        return JsonResponse({"error": "You cannot follow yourself"}, status=400)
+
+    follow, created = Follow.objects.get_or_create(
+        follower=request.user,
+        following=target_user
+    )
+
+    if not created:
+        follow.delete()
+        following = False
+    else:
+        following = True
+
+    return JsonResponse({
+        "following": following,
+        "followers_count": target_user.followers.count()
     })
 
 def login_view(request):
