@@ -2,11 +2,16 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
     <head>
         <title>{% block title %}Social Network{% endblock %}</title>
+
         <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+        
         <link href="{% static 'network/styles.css' %}" rel="stylesheet">
     </head>
+
     <body data-user-id="{{user.pk}}">
 
         <nav class="navbar navbar-expand-lg navbar-light bg-light">
@@ -15,6 +20,10 @@
             <div>
               <ul class="navbar-nav mr-auto">
                 {% if user.is_authenticated %}
+
+                <!-- CSRF Token to use in js -->
+                    {% csrf_token %}
+
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'profile_page' user.id %}"><strong>{{ user.username }}</strong></a>
                     </li>

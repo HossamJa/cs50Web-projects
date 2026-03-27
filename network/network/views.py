@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
-from .models import User, Post, Follow 
+from .models import User, Post, Follow, Reaction
 
 
 def index(request):
@@ -62,9 +62,24 @@ def posts(request, page, profile_id=None):
     paginator = Paginator(posts, 10)
 
     page_obj = paginator.get_page(page_number)
+    
+    posts_list = []
 
+    liked_post_ids = set()
+    if request.user.is_authenticated:
+        # Get all liked post IDs in one query
+        liked_post_ids = set(
+            Reaction.objects.filter(user=request.user)
+            .values_list('post_id', flat=True)
+        )
+
+    for post in page_obj:
+        post_data = post.serialize()
+        post_data['liked'] = post.id in liked_post_ids
+        posts_list.append(post_data)
+        
     return JsonResponse({
-        "posts": [post.serialize() for post in page_obj],
+        "posts": posts_list,
         "has_next": page_obj.has_next(),
         "has_previous": page_obj.has_previous(),
         "page_number": page_obj.number,
@@ -144,6 +159,29 @@ def edit_post(request, post_id):
     except ValidationError as e:
         return JsonResponse({"error": str(e)}, status=400)
         
+@login_required
+def like_post(request, post_id):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+
+    post = get_object_or_404(Post, pk=post_id)
+
+    like, created = Reaction.objects.get_or_create(
+        user=request.user,
+        post=post
+    )
+
+    if not created:
+        like.delete()
+        liked = False
+    else:
+        liked = True
+    
+    return JsonResponse({
+        "liked": liked,
+        "likes_count": post.serialize()['likes_count'] 
+    })
 
 def login_view(request):
     if request.method == "POST":

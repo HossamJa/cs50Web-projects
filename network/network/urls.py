@@ -12,5 +12,6 @@ urlpatterns = [
     path('profile/<int:user_id>', views.profile_page, name="profile_page"),
     path('follow/<int:user_id>', views.follow_toggle, name='follow_toggle'),
     path('following', views.following, name="following"),
-    path('edit_post/<int:post_id>', views.edit_post, name="edit_post")
+    path('edit_post/<int:post_id>', views.edit_post, name="edit_post"),
+    path('like/<int:post_id>', views.like_post, name='like')
 ]
