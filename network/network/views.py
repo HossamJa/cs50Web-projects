@@ -1,4 +1,5 @@
 import json
+from django.core.exceptions import ValidationError
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
@@ -15,43 +16,24 @@ def index(request):
 @login_required
 def create_post(request):
 
-    # POST method check
     if request.method != "POST":
         return JsonResponse({"error": "POST request required."}, status=400)
-    
-    # Check if request is actually JSON
-    if request.content_type != "application/json":
-        return JsonResponse({"error": "JSON required."}, status=400)
-    
-    # No JSON Error Handling
-    try:
-        # Getting the post content
-        post_data = json.loads(request.body)
-        post_text = post_data.get("post_text")
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON."}, status=400)
 
-    # Empty Post Content Check
-    if not post_text or post_text.strip() == "":
+    try:
+        post_text = is_valid_content(request)
+
+        post = Post.objects.create(
+            user=request.user,
+            body_text=post_text,
+        )
+
         return JsonResponse({
-            "error": "Post Cannot be empty!"
-        }, status=400)
-    
-    # Post content length validation 
-    if len(post_text) > 1000:
-        return JsonResponse({"error": "Post too long."}, status=400)
-    
-    # Create the post
-    post = Post.objects.create(
-        user=request.user,
-        body_text=post_text,
-    )
-    
-    # Return sucess meassage and the created post data
-    return JsonResponse({
-        "message": "Post published successfully.",
-        "post": post.serialize()
-    }, status=201)
+            "message": "Post published successfully.",
+            "post": post.serialize()
+        }, status=201)
+
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
 
 def posts(request, page, profile_id=None):
@@ -137,6 +119,32 @@ def follow_toggle(request, user_id):
 def following(request):
     return render(request, 'network/following.html')
 
+@login_required
+def edit_post(request, post_id):
+
+    if request.method != "PUT":
+        return JsonResponse({"error": "PUT request required."}, status=400)
+
+    try:
+        post_text = is_valid_content(request)
+
+        post = Post.objects.get(id=post_id)
+
+        # ownership check
+        if post.user != request.user:
+            return JsonResponse({"error": "Not allowed."}, status=403)
+
+        post.body_text = post_text
+        post.save()
+
+        return JsonResponse({
+            "message": "Post updated successfully."
+        }, status=200)
+
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+        
+
 def login_view(request):
     if request.method == "POST":
 
@@ -187,3 +195,24 @@ def register(request):
         return HttpResponseRedirect(reverse("index"))
     else:
         return render(request, "network/register.html")
+
+# Helper
+
+def is_valid_content(request):
+
+    if request.content_type != "application/json":
+        raise ValidationError("JSON required.")
+
+    try:
+        data = json.loads(request.body)
+        post_text = data.get("post_text")
+    except json.JSONDecodeError:
+        raise ValidationError("Invalid JSON.")
+
+    if not post_text or not post_text.strip():
+        raise ValidationError("Post cannot be empty!")
+
+    if len(post_text) > 1000:
+        raise ValidationError("Post too long.")
+
+    return post_text

@@ -1,4 +1,9 @@
+let USER_ID;
+
 document.addEventListener('DOMContentLoaded', function() {
+
+    USER_ID = document.body.dataset.userId;
+
     const post_form = document.querySelector("#post-form")
     if (post_form) {
         post_form.addEventListener('submit', (event) => {
@@ -113,23 +118,51 @@ export async function load_posts(page, page_number = 1, user_id = null) {
             const card = document.createElement('div');
             card.className = 'post-card';
 
-            card.innerHTML = `
-                <div class="post-meta">
-                    <a href="/profile/${post.user_id}">
-                        <span class="post-user">${post.user}</span>
-                    </a>
-                    <span class="post-date">${post.created_at}</span>
-                </div>
-                <div class="post-content">
-                    <p class="post-text"></p>
-                </div>
-                <div class="post-reacts">
-                    <span class="comments-count">💬 ${post.comments_count}</span>
-                    <span class="likes-count">❤ ${post.likes_count}</span>
-                </div>
+            // Post Meta Data
+            const post_meta = document.createElement('div');
+            post_meta.className = 'post-meta';
+            
+            post_meta.innerHTML = `
+                <a href="/profile/${post.user_id}">
+                    <span class="post-user">${post.user}</span>
+                </a>
+                <span class="post-date">${post.created_at}</span>
             `;
 
-            card.querySelector('.post-text').textContent = post.body_text;
+            card.appendChild(post_meta);
+
+            // Edit Button
+            if (post.user_id == USER_ID) {
+                const edit_btn = document.createElement('button');
+                edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
+                edit_btn.textContent = 'Edit';
+
+                post_meta.appendChild(edit_btn);
+
+                edit_btn.addEventListener('click', () => edit_post(card, post.id)); 
+            };
+
+            // Post Content
+            const post_content = document.createElement('div');
+            post_content.className = 'post-content';
+            
+            const post_text = document.createElement('p');
+            post_text.className = 'post-text';
+            post_text.textContent = post.body_text;
+            
+            post_content.appendChild(post_text);
+
+            card.appendChild(post_content);
+            
+            // Post Reactions
+            const post_reacts = document.createElement('div');
+            post_reacts.className = 'post-reacts';
+            post_reacts.innerHTML = `
+                <span class="likes-count">❤ ${post.likes_count}</span>                
+                <span class="comments-count">💬 ${post.comments_count}</span>
+            `;
+            
+            card.appendChild(post_reacts);
 
             fragment.appendChild(card);
         });
@@ -162,8 +195,68 @@ export async function load_posts(page, page_number = 1, user_id = null) {
     }
 }
 
-// Helper
+function edit_post(card, post_id) {
+    const textElement = card.querySelector('.post-text');
 
+    // Create a text form for edititng the post text
+    const textArea = document.createElement('textarea');
+    textArea.className = 'form-control';
+    textArea.value = textElement.textContent;
+
+    // replacing the post text element with the text form
+    textElement.replaceWith(textArea);
+
+    // Save button
+    const save_btn = document.createElement('button');
+    save_btn.className = 'btn btn-success btn-sm mt-2';
+    save_btn.textContent = 'Save';
+
+    textArea.after(save_btn);
+
+    save_btn.addEventListener('click', async () => {
+        
+        // Disable button while saving
+        save_btn.disabled = true;
+        
+        // Trim input
+        const new_text = textArea.value;
+
+        if (!new_text.trim()) return error;
+        try {
+            const response = await fetch(`/edit_post/${post_id}`, {
+                method: 'PUT',
+                headers: {
+                    'content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({post_text: new_text})
+            });
+
+            const result = await response.json();
+            if (result.error) {
+                show_alert(result.error, 'danger');
+                return;
+            }
+
+            // Replace back with text
+            const updatedText = document.createElement('p');
+            updatedText.className = 'post-text';
+            updatedText.textContent = new_text;
+
+            textArea.replaceWith(updatedText);
+            save_btn.remove();
+
+            show_alert('Post updated successfully', 'success');
+        }
+        catch (error) {
+            show_alert('Failed to update the post', 'danger');
+            console.error(`Error when updating a post: ${error}`);
+        };
+        
+        save_btn.disabled = false;
+    });
+}
+// Helper
 export function show_alert(message, type = 'success') {
 
   const container = document.querySelector('#alert-container');
