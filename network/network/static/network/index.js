@@ -1,16 +1,13 @@
-let USER_ID;
+const APP = {
+  userId: document.body.dataset.userId,
+  username: document.querySelector('#username')?.textContent,
+  csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
+};
 
 document.addEventListener('DOMContentLoaded', function() {
 
-    USER_ID = document.body.dataset.userId;
-
-    const post_form = document.querySelector("#post-form")
-    if (post_form) {
-        post_form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            create_post();
-        });
-    };
+    const create_post_section = document.querySelector(".create-post")
+    if (create_post_section) create_post(create_post_section);
 
     const page = document.body.dataset.page;
 
@@ -23,52 +20,82 @@ document.addEventListener('DOMContentLoaded', function() {
         following_page.addEventListener('click', () => {
             const new_post_area =document.querySelector('.new-post');
             if (new_post_area){
-               new_post_area.style.display = 'none';
+               new_post_area.remove();
             }
             load_posts('following');
         });
     };
 });
 
-async function create_post() {
-    const btn = document.querySelector('#post-form button');
-    btn.disabled = true;
+function create_post(section) {
 
-    const textarea = document.querySelector('#post-text');
-    const post_text = textarea.value;
+    if (!section) {
+        section = document.createElement('div');
+    };
 
-    // get the csrftoken from django template
-    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-    
-    try {
-        const response = await fetch('/create_post', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                 'X-CSRFToken': csrftoken,
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({post_text})
-        });
+    section.className = 'create-post';
 
-        const result = await response.json();
+    const textArea = document.createElement('textarea');
+    textArea.className = 'new-post-text';
+    textArea.id = 'post-text';
+    textArea.placeholder = `What's on your mind ${APP.username}?`;
+    section.appendChild(textArea);
 
-        if (result.error) {
-            show_alert(result.error, 'danger');
+    const post_btn = document.createElement('button');
+    post_btn.className = 'btn btn-primary';
+    post_btn.textContent = 'Post';
+    post_btn.disabled = true;
+
+    section.appendChild(post_btn);
+
+    textArea.addEventListener('input', (event) => {
+        post_btn.disabled = event.target.value === '' ? true : false; 
+    });
+
+    post_btn.addEventListener('click', async () => {
+        
+        const post_text = textArea.value;        
+
+        post_btn.disabled = true;
+
+        if (!post_text.trim()) {
+            show_alert('Post cannot be empty', 'danger');
+            post_btn.disabled = false;
+            return;
+        };
+
+        try {
+            const response = await fetch('/create_post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': APP.csrf,
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({post_text:post_text})
+            });
+
+            const result = await response.json();
+
+            if (result.error) {
+                show_alert(result.error, 'danger');
+                post_btn.disabled = false;
+            }
+            else {
+                show_alert(result.message, 'success');
+                // clearing the post form
+                textArea.value = "";
+                load_posts('index')
+                post_btn.disabled = true;                
+            };
         }
-        else {
-            show_alert(result.message, 'success');
-            // clearing the post form
-            textarea.value = "";
-            load_posts('index')
-        }
-    }
-    catch (error) {
-        console.error(error);
-        show_alert('Something went wrong!', 'danger');
-    }
+        catch (error) {
+            console.error(error);
+            show_alert('Something went wrong!', 'danger');
+            post_btn.disabled = false;
+        };
 
-    btn.disabled = false;
+    });
 }
 
 export async function load_posts(page, page_number = 1, user_id = null) {
@@ -132,14 +159,14 @@ export async function load_posts(page, page_number = 1, user_id = null) {
             card.appendChild(post_meta);
 
             // Edit Button
-            if (post.user_id == USER_ID) {
+            if (post.user_id == APP.userId) {
                 const edit_btn = document.createElement('button');
                 edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
                 edit_btn.textContent = 'Edit';
 
                 post_meta.appendChild(edit_btn);
 
-                edit_btn.addEventListener('click', () => edit_post(card, post.id)); 
+                edit_post(edit_btn, card, post.id); 
             };
 
             // Post Content
@@ -180,6 +207,9 @@ export async function load_posts(page, page_number = 1, user_id = null) {
             
             // Like logic
             like_post(like_btn, likes_count, post);
+            
+            // Comment logic
+            add_comment(comment_btn, comments_count, card, post.id);
 
             // Append all the elements in order
             post_reacts.append(like_btn, likes_count, comment_btn, comments_count);
@@ -188,7 +218,7 @@ export async function load_posts(page, page_number = 1, user_id = null) {
             fragment.appendChild(card);
             
             // Double-click the post to like
-            card.addEventListener('dblclick', () => like_btn.click());
+            post_content.addEventListener('dblclick', () => like_btn.click());
         });
 
         posts_area.appendChild(fragment);
@@ -219,78 +249,97 @@ export async function load_posts(page, page_number = 1, user_id = null) {
     }
 }
 
-function edit_post(card, post_id) {
-    const textElement = card.querySelector('.post-text');
+function edit_post(edit_btn, card, post_id) {
 
-    // Create a text form for edititng the post text
-    const textArea = document.createElement('textarea');
-    textArea.className = 'form-control';
-    textArea.value = textElement.textContent;
+    edit_btn.addEventListener('click', () => {
 
-    // replacing the post text element with the text form
-    textElement.replaceWith(textArea);
+        // Disable the edit eubtton
+        if (card.querySelector('.post-edit')) return;
 
-    // Cancel button 
-    const cancel_btn = document.createElement('button');
-    cancel_btn.className = 'btn btn-danger btn-sm mt-2';
-    cancel_btn.textContent = 'Cancel';
-    
-    textArea.after(cancel_btn);
+        const textElement = card.querySelector('.post-text');
 
-    cancel_btn.addEventListener('click', () => {
-        textArea.replaceWith(textElement);
-        save_btn.style.display = 'none';
-        cancel_btn.style.display = 'none';
-    });
+        // Create a text form for edititng the post text
+        const textArea = document.createElement('textarea');
+        textArea.className = 'form-control post-edit';
+        textArea.value = textElement.textContent;
 
-    // Save button
-    const save_btn = document.createElement('button');
-    save_btn.className = 'btn btn-success btn-sm mt-2';
-    save_btn.textContent = 'Save';
+        // replacing the post text element with the text form
+        textElement.replaceWith(textArea);
 
-    cancel_btn.after(save_btn);
-
-    save_btn.addEventListener('click', async () => {
+        // Cancel button 
+        const cancel_btn = document.createElement('button');
+        cancel_btn.className = 'btn btn-danger btn-sm mt-2';
+        cancel_btn.textContent = 'Cancel';
         
-        // Disable button while saving
-        save_btn.disabled = true;
-        
-        // Trim input
-        const new_text = textArea.value;
+        textArea.after(cancel_btn);
 
-        if (!new_text.trim()) return error;
-        try {
-            const response = await fetch(`/edit_post/${post_id}`, {
-                method: 'PUT',
-                headers: {
-                    'content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: JSON.stringify({post_text: new_text})
-            });
+        textArea.addEventListener('input', (event) => {
+            save_btn.disabled = event.target.value === '' ? true : false;
+        });
 
-            const result = await response.json();
-            if (result.error) {
-                show_alert(result.error, 'danger');
+        cancel_btn.addEventListener('click', () => {
+            textArea.replaceWith(textElement);
+            save_btn.remove();
+            cancel_btn.remove();
+            edit_btn.disabled = false;
+        });
+
+        // Save button
+        const save_btn = document.createElement('button');
+        save_btn.className = 'btn btn-success btn-sm mt-2';
+        save_btn.textContent = 'Save';
+
+        cancel_btn.after(save_btn);
+
+        save_btn.addEventListener('click', async () => {
+            
+            // Disable button while saving
+            save_btn.disabled = true;
+            
+            const new_text = textArea.value;
+
+            // Trim input
+            if (!new_text.trim()) {
+                show_alert('Post cannot be empty', 'danger');
                 return;
             }
 
-            // Replace back with text
-            const updatedText = document.createElement('p');
-            updatedText.className = 'post-text';
-            updatedText.textContent = new_text;
+            try {
+                const response = await fetch(`/edit_post/${post_id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': APP.csrf
+                    },
+                    body: JSON.stringify({post_text: new_text})
+                });
 
-            textArea.replaceWith(updatedText);
-            save_btn.remove();
+                const result = await response.json();
+                if (result.error) {
+                    show_alert(result.error, 'danger');
+                    save_btn.disabled = false;
+                    return;
+                }
 
-            show_alert('Post updated successfully', 'success');
-        }
-        catch (error) {
-            show_alert('Failed to update the post', 'danger');
-            console.error(`Error when updating a post: ${error}`);
-        };
-        
-        save_btn.disabled = false;
+                // Replace back with text
+                const updatedText = document.createElement('p');
+                updatedText.className = 'post-text';
+                updatedText.textContent = new_text;
+
+                textArea.replaceWith(updatedText);
+                save_btn.remove();
+                cancel_btn.remove();
+
+                show_alert('Post updated successfully', 'success');
+                edit_btn.disabled = false;
+            }
+            catch (error) {
+                show_alert('Failed to update the post', 'danger');
+                console.error(`Error when updating a post: ${error}`);
+            };
+            
+            save_btn.disabled = false;
+        });
     });
 }
 
@@ -303,7 +352,7 @@ function like_post(like_btn, likes_count, post) {
     like_btn.addEventListener('click', async () => {
 
         // Redirect to login page if not logged-in
-        if (USER_ID === "None"){
+        if (APP.userId === "None"){
             window.location.href = "/login";
             return; 
         };
@@ -316,7 +365,7 @@ function like_post(like_btn, likes_count, post) {
             const response = await fetch(`/like/${post.id}`, {
                 method: 'POST',
                 headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    'X-CSRFToken': APP.csrf
                 }
             });
 
@@ -347,6 +396,99 @@ function like_post(like_btn, likes_count, post) {
             ? '<i class="bi bi-heart-fill text-danger"></i>'
             : '<i class="bi bi-heart"></i>';
     }
+}
+
+function add_comment(comment_btn, comments_count, card, post_id) {
+    comment_btn.addEventListener('click', () => {
+
+        if (card.querySelector('.comment-text')) return;
+
+        // Redirect to login page if not logged-in
+        if (APP.userId === "None"){
+            window.location.href = "/login";
+            return; 
+        };
+
+        // Create a text area for comment text
+        const textArea = document.createElement('textarea');
+        textArea.className = 'form-control comment-text';
+        textArea.placeholder = 'Write a comment...';
+
+        card.appendChild(textArea);
+
+        textArea.addEventListener('input', (event) => {
+            add_comment_btn.disabled = event.target.value === '' ? true : false;
+        });
+        
+        // Cancel button 
+        const cancel_btn = document.createElement('button');
+        cancel_btn.className = 'btn btn-danger btn-sm mt-2';
+        cancel_btn.textContent = 'Cancel';
+        
+        textArea.after(cancel_btn);
+
+        cancel_btn.addEventListener('click', () => {
+            textArea.remove();
+            add_comment_btn.remove();
+            cancel_btn.remove();
+            comment_btn.disabled = false;
+        });
+
+        const add_comment_btn = document.createElement('button');
+        add_comment_btn.className = 'btn btn-primary'
+        add_comment_btn.textContent = 'Add Comment';
+        add_comment_btn.disabled = true; // disable it untill there's input
+
+        cancel_btn.after(add_comment_btn);
+
+        add_comment_btn.addEventListener('click', async () => {
+            // disable the save button while saving
+            add_comment_btn.disabled = true;
+
+            const comment_text = textArea.value;
+            
+            // Trim input
+            if (!comment_text.trim()) {
+                show_alert('Comment cannot be empty', 'danger');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/comment/${post_id}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': APP.csrf
+                        },
+                        body: JSON.stringify({comment_text: comment_text})
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    show_alert(result.error, 'danger');
+                    add_comment_btn.disabled = false;
+                    return;
+                }
+
+                // Sync with backend
+                comments_count.textContent = result.comments_count;
+
+                // Clean UI
+                textArea.remove();
+                cancel_btn.remove();
+                add_comment_btn.remove();
+                comment_btn.disabled = false;
+
+            }
+            catch(error) {
+                show_alert('Failed to add comment', 'danger');
+                console.error(`Error when adding the comment: ${error}`);
+            };
+            add_comment_btn.disabled = false;            
+        });
+    });
+
 }
 
 // Helper

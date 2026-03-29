@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
-from .models import User, Post, Follow, Reaction
+from .models import User, Post, Follow, Reaction, Comment
 
 
 def index(request):
@@ -20,7 +20,7 @@ def create_post(request):
         return JsonResponse({"error": "POST request required."}, status=400)
 
     try:
-        post_text = is_valid_content(request)
+        post_text = is_valid_content('post', request)
 
         post = Post.objects.create(
             user=request.user,
@@ -141,7 +141,7 @@ def edit_post(request, post_id):
         return JsonResponse({"error": "PUT request required."}, status=400)
 
     try:
-        post_text = is_valid_content(request)
+        post_text = is_valid_content('post', request)
 
         post = Post.objects.get(id=post_id)
 
@@ -182,6 +182,31 @@ def like_post(request, post_id):
         "liked": liked,
         "likes_count": post.serialize()['likes_count'] 
     })
+
+@login_required
+def add_comment(request, post_id):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        post = get_object_or_404(Post, pk=post_id)
+        
+        comment_text = is_valid_content('comment', request)
+        
+        Comment.objects.create(
+            user=request.user,
+            post=post,
+            body=comment_text
+        )
+
+        return JsonResponse({
+            "comments_count": post.serialize()['comments_count'] 
+        })
+    
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
 
 def login_view(request):
     if request.method == "POST":
@@ -235,22 +260,26 @@ def register(request):
         return render(request, "network/register.html")
 
 # Helper
-
-def is_valid_content(request):
+def is_valid_content(type, request):
 
     if request.content_type != "application/json":
         raise ValidationError("JSON required.")
 
     try:
         data = json.loads(request.body)
-        post_text = data.get("post_text")
+
+        if type == 'post':
+            content_text = data.get("post_text")
+        elif type == 'comment':
+            content_text = data.get("comment_text")
+
     except json.JSONDecodeError:
         raise ValidationError("Invalid JSON.")
 
-    if not post_text or not post_text.strip():
-        raise ValidationError("Post cannot be empty!")
+    if not content_text or not content_text.strip():
+        raise ValidationError("Content cannot be empty!")
 
-    if len(post_text) > 1000:
-        raise ValidationError("Post too long.")
+    if len(content_text) > 1000:
+        raise ValidationError("Content text too long.")
 
-    return post_text
+    return content_text

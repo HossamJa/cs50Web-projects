@@ -9,16 +9,7 @@
 
         {% if user.is_authenticated %}
             <div id="alert-container"></div>
-            
-            <div class="new-post">
-                <h3>Create New Post</h3>
-                <form id="post-form">
-                    <div class="post-body">
-                        <textarea id="post-text" rows="3" placeholder="What's on your mind {{user.username}}..."></textarea>
-                        <button type="submit">Post</button>
-                    </div>
-                </form>
-            </div>
+            <div class="create-post"></div>
         {% endif %}
 
         <div class="posts_area index" ></div>
