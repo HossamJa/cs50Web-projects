@@ -27,31 +27,57 @@ class Post(models.Model):
             "body_text": self.body_text,
             "created_at": self.created_at.strftime("%b %d %Y, %I:%M %p"),
             "likes_count": self.likes.count(),
-            "comments_count": self.comments.count()
+            "replies_count": self.comments.count(),
         }
 
     def __str__(self):
         return f"{self.user} - {self.body_text[:30]}"
 
-
-class Reaction(models.Model):
-    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="likes")
-    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='likes')
-
-    class Meta:
-        unique_together = ('user', 'post')
-
 class Comment(models.Model):
     user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="comments")
-    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments')
-    body = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True,  db_index=True)
+    post = models.ForeignKey("Post", on_delete=models.CASCADE, related_name='comments')
+
+    parent = models.ForeignKey(
+        'self',
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='replies'
+    )
+
+    body_text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ['-created_at']
 
-    def __str__(self):
-        return f"{self.user} on {self.post.id}"
+    def serialize(self):
+        return {
+            "id": self.id,
+            'post_id': self.post.id,
+            "user": self.user.username,
+            "user_id": self.user.pk,
+            "body_text": self.body_text,
+            "created_at": self.created_at.strftime("%b %d %Y, %I:%M %p"),
+            "likes_count": self.likes.count(),
+            "replies_count": self.replies.count(),
+            "parent_id": self.parent.id if self.parent else None,
+        } 
+
+
+class PostReaction(models.Model):
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="post_likes")
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='likes')
+    
+    class Meta:
+        unique_together = ('user', 'post')
+
+class CommentReaction(models.Model):
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="comment_likes")
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name='likes')
+    
+    class Meta:
+        unique_together = ('user', 'comment')
 
 class Follow(models.Model):
     follower = models.ForeignKey("User", on_delete=models.CASCADE, related_name="following")
@@ -67,3 +93,4 @@ class Follow(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         super().save(*args, **kwargs)
+

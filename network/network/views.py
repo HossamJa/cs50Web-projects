@@ -7,86 +7,11 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
-from .models import User, Post, Follow, Reaction, Comment
+from .models import User, Post, Follow, PostReaction, CommentReaction, Comment
 
 
 def index(request):
     return render(request, "network/index.html")
-
-@login_required
-def create_post(request):
-
-    if request.method != "POST":
-        return JsonResponse({"error": "POST request required."}, status=400)
-
-    try:
-        post_text = is_valid_content('post', request)
-
-        post = Post.objects.create(
-            user=request.user,
-            body_text=post_text,
-        )
-
-        return JsonResponse({
-            "message": "Post published successfully.",
-            "post": post.serialize()
-        }, status=201)
-
-    except ValidationError as e:
-        return JsonResponse({"error": str(e)}, status=400)
-
-
-def posts(request, page, profile_id=None):
-
-    if page == 'index':
-        posts = Post.objects.all()
-
-    elif page == 'following':
-        
-        # Authentication Check
-        if not request.user.is_authenticated:
-            return JsonResponse({"error": "Login required."}, status=403)
-        
-        posts = Post.objects.filter(
-            user__in=request.user.following.values_list('following', flat=True)
-        )
-    elif page == 'profile':
-        user_id = request.GET.get('user_id')
-        posts = Post.objects.filter(user__id=user_id)
-
-    else:
-        return JsonResponse({"error": "Invalid page."}, status=400)
-
-    # Pagination
-    page_number = request.GET.get('page', 1)
-    paginator = Paginator(posts, 10)
-
-    page_obj = paginator.get_page(page_number)
-    
-    posts_list = []
-
-    liked_post_ids = set()
-    if request.user.is_authenticated:
-        # Get all liked post IDs in one query
-        liked_post_ids = set(
-            Reaction.objects.filter(user=request.user)
-            .values_list('post_id', flat=True)
-        )
-
-    for post in page_obj:
-        post_data = post.serialize()
-        post_data['liked'] = post.id in liked_post_ids
-        posts_list.append(post_data)
-        
-    return JsonResponse({
-        "posts": posts_list,
-        "has_next": page_obj.has_next(),
-        "has_previous": page_obj.has_previous(),
-        "page_number": page_obj.number,
-        "total_pages": paginator.num_pages
-    })
-
-
 @login_required
 def profile_page(request, user_id):
 
@@ -135,42 +60,131 @@ def following(request):
     return render(request, 'network/following.html')
 
 @login_required
-def edit_post(request, post_id):
+def create_post(request):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST request required."}, status=400)
+
+    try:
+        post_text = is_valid_content('post', request)
+
+        post = Post.objects.create(
+            user=request.user,
+            body_text=post_text,
+        )
+
+        return JsonResponse({
+            "message": "Post published successfully.",
+            "post": post.serialize()
+        }, status=201)
+
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+def posts(request, page, profile_id=None):
+
+    if page == 'index':
+        posts = Post.objects.all()
+
+    elif page == 'following':
+        
+        # Authentication Check
+        if not request.user.is_authenticated:
+            return JsonResponse({"error": "Login required."}, status=403)
+        
+        posts = Post.objects.filter(
+            user__in=request.user.following.values_list('following', flat=True)
+        )
+    elif page == 'profile':
+        user_id = request.GET.get('user_id')
+        posts = Post.objects.filter(user__id=user_id)
+
+    else:
+        return JsonResponse({"error": "Invalid page."}, status=400)
+
+    # Pagination
+    page_number = request.GET.get('page', 1)
+    paginator = Paginator(posts, 10)
+
+    page_obj = paginator.get_page(page_number)
+    
+    posts_list = []
+
+    liked_post_ids = set()
+    if request.user.is_authenticated:
+        # Get all liked post IDs in one query
+        liked_post_ids = set(
+            PostReaction.objects.filter(user=request.user)
+            .values_list('post_id', flat=True)
+        )
+
+    for post in page_obj:
+        post_data = post.serialize()
+        post_data['liked'] = post.id in liked_post_ids
+        post_data["replies"] = get_comments_tree(post.comments.all())
+        posts_list.append(post_data)
+        
+    return JsonResponse({
+        "posts": posts_list,
+        "has_next": page_obj.has_next(),
+        "has_previous": page_obj.has_previous(),
+        "page_number": page_obj.number,
+        "total_pages": paginator.num_pages
+    })
+
+
+@login_required
+def edit_content(request, content_type, content_id):
 
     if request.method != "PUT":
         return JsonResponse({"error": "PUT request required."}, status=400)
 
     try:
-        post_text = is_valid_content('post', request)
-
-        post = Post.objects.get(id=post_id)
+        content_text = is_valid_content(content_type, request)
+        
+        if content_type == 'post':
+            content = Post.objects.get(id=content_id)
+        elif content_type == 'comment':
+            content = Comment.objects.get(id=content_id)
+        else:
+            return JsonResponse({"error": "Invalid Content Type!"}, status=400)
 
         # ownership check
-        if post.user != request.user:
+        if content.user != request.user:
             return JsonResponse({"error": "Not allowed."}, status=403)
 
-        post.body_text = post_text
-        post.save()
+        content.body_text = content_text
+        content.save()
 
         return JsonResponse({
-            "message": "Post updated successfully."
+            "message": f"{content_type} updated successfully."
         }, status=200)
 
     except ValidationError as e:
         return JsonResponse({"error": str(e)}, status=400)
-        
+
 @login_required
-def like_post(request, post_id):
+def like_content(request, content_type, content_id):
 
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=400)
 
-    post = get_object_or_404(Post, pk=post_id)
+    if content_type == 'post':
+        content = get_object_or_404(Post, pk=content_id)
 
-    like, created = Reaction.objects.get_or_create(
-        user=request.user,
-        post=post
-    )
+        like, created = PostReaction.objects.get_or_create(
+            user=request.user,
+            post=content
+        )
+    elif content_type == 'comment':
+        content = get_object_or_404(Comment, pk=content_id)
+
+        like, created = CommentReaction.objects.get_or_create(
+            user=request.user,
+            comment=content
+        )
+    else:
+        return JsonResponse({"error": "Invalid Content Type"}, status=400)
 
     if not created:
         like.delete()
@@ -180,7 +194,7 @@ def like_post(request, post_id):
     
     return JsonResponse({
         "liked": liked,
-        "likes_count": post.serialize()['likes_count'] 
+        "likes_count": content.likes.count() 
     })
 
 @login_required
@@ -188,26 +202,86 @@ def add_comment(request, post_id):
 
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=400)
-    
+
     try:
         post = get_object_or_404(Post, pk=post_id)
-        
-        comment_text = is_valid_content('comment', request)
-        
+        data = json.loads(request.body)
+
+        body_text = data.get("body_text")
+        parent_id = data.get("parent_id")
+
+        if not body_text or not body_text.strip():
+            return JsonResponse({"error": "Empty comment"}, status=400)
+
+        parent = None
+        if parent_id:
+            parent = Comment.objects.get(pk=parent_id)
+
         Comment.objects.create(
             user=request.user,
             post=post,
-            body=comment_text
-        )
+            parent=parent,
+            body_text=body_text
+        ) 
 
         return JsonResponse({
-            "comments_count": post.serialize()['comments_count'] 
+            "message": "Comment added",
+            "comments_count": post.comments.filter(parent__isnull=True).count()
         })
-    
-    except ValidationError as e:
+
+    except Exception as e:
         return JsonResponse({"error": str(e)}, status=400)
 
+# Helper
+def is_valid_content(type, request):
 
+    if request.content_type != "application/json":
+        raise ValidationError("JSON required.")
+
+    try:
+        data = json.loads(request.body)
+
+        if type == 'post':
+            content_text = data.get("body_text")
+        elif type == 'comment':
+            content_text = data.get("body_text")
+
+    except json.JSONDecodeError:
+        raise ValidationError("Invalid JSON.")
+
+    if not content_text or not content_text.strip():
+        raise ValidationError("Content cannot be empty!")
+
+    if len(content_text) > 1000:
+        raise ValidationError("Content text too long.")
+
+    return content_text
+
+def get_comments_tree(root_comments):
+
+    all_comments = Comment.objects.filter(
+        post__in=[c.post for c in root_comments]
+    )
+
+    comment_dict = {}
+
+    for c in all_comments:
+        comment_dict[c.id] = {
+            **c.serialize(),
+            "replies": []
+        }
+
+    tree = []
+
+    for c in all_comments:
+        if c.parent_id:
+            comment_dict[c.parent_id]["replies"].append(comment_dict[c.id])
+        else:
+            tree.append(comment_dict[c.id])
+
+    return tree
+
+# Auth
 def login_view(request):
     if request.method == "POST":
 
@@ -258,28 +332,3 @@ def register(request):
         return HttpResponseRedirect(reverse("index"))
     else:
         return render(request, "network/register.html")
-
-# Helper
-def is_valid_content(type, request):
-
-    if request.content_type != "application/json":
-        raise ValidationError("JSON required.")
-
-    try:
-        data = json.loads(request.body)
-
-        if type == 'post':
-            content_text = data.get("post_text")
-        elif type == 'comment':
-            content_text = data.get("comment_text")
-
-    except json.JSONDecodeError:
-        raise ValidationError("Invalid JSON.")
-
-    if not content_text or not content_text.strip():
-        raise ValidationError("Content cannot be empty!")
-
-    if len(content_text) > 1000:
-        raise ValidationError("Content text too long.")
-
-    return content_text

@@ -72,7 +72,7 @@ function create_post(section) {
                     'X-CSRFToken': APP.csrf,
                 },
                 credentials: 'same-origin',
-                body: JSON.stringify({post_text:post_text})
+                body: JSON.stringify({body_text:post_text})
             });
 
             const result = await response.json();
@@ -113,157 +113,76 @@ export async function load_posts(page, page_number = 1, user_id = null) {
         };
     };
 
-    const posts_area = document.querySelector('.posts_area');
-    posts_area.innerHTML = ''; // clear old posts
-
     let url = `/posts/${page}?page=${page_number}`;
-    
+    const posts_area = document.querySelector(`.posts_area`);
+
     // See if the posts are for a profile page
     if (page === 'profile' && user_id) {
         url += `&user_id=${user_id}`;
     }
-
     try {
+
         const response = await fetch(url);
 
         if (!response.ok) {
-            throw new Error('Failed to fetch posts');
-        }
+            throw new Error(`Failed to fetch Posts`);
+        };
 
-        const data = await response.json();
-        const posts = data.posts;
+        const posts_data = await response.json();
 
-        if (posts.length === 0) {
-            posts_area.innerHTML = '<p class="text-muted">No posts yet.</p>';
+        if (posts_data['posts'].length === 0) {
+            posts_area.innerHTML = `<p class="text-muted">No Posts yet.</p>`;
             return;
-        }
+        };
+        // clear old content
+        posts_area.innerHTML = '';
 
-        const fragment = document.createDocumentFragment();
-
-        posts.forEach(post => {
-
-            const card = document.createElement('div');
-            card.className = 'post-card';
-
-            // Post Meta Data
-            const post_meta = document.createElement('div');
-            post_meta.className = 'post-meta';
-            
-            post_meta.innerHTML = `
-                <a href="/profile/${post.user_id}">
-                    <span class="post-user">${post.user}</span>
-                </a>
-                <span class="post-date">${post.created_at}</span>
-            `;
-
-            card.appendChild(post_meta);
-
-            // Edit Button
-            if (post.user_id == APP.userId) {
-                const edit_btn = document.createElement('button');
-                edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
-                edit_btn.textContent = 'Edit';
-
-                post_meta.appendChild(edit_btn);
-
-                edit_post(edit_btn, card, post.id); 
-            };
-
-            // Post Content
-            const post_content = document.createElement('div');
-            post_content.className = 'post-content';
-            
-            const post_text = document.createElement('p');
-            post_text.className = 'post-text';
-            post_text.textContent = post.body_text;
-            
-            post_content.appendChild(post_text);
-
-            card.appendChild(post_content);
-            
-            // Post Reactions
-            const post_reacts = document.createElement('div');
-            post_reacts.className = 'post-reacts d-flex align-items-center mt-2';
-
-            // --- Like Section ---
-            const like_btn = document.createElement('button');
-            like_btn.className = 'btn btn-link p-1 border-0';
-            like_btn.innerHTML = post.liked
-            ? '<i class="bi bi-heart-fill text-danger"></i>'
-            : '<i class="bi bi-heart"></i>';
-
-            const likes_count = document.createElement('span');
-            likes_count.className = 'likes-count small fw-bold';
-            likes_count.textContent = `${post.likes_count}`;
-
-            // --- Comment Section ---
-            const comment_btn = document.createElement('button');
-            comment_btn.className = 'btn btn-link text-primary p-1 ml-2'; 
-            comment_btn.innerHTML = '<i class="bi bi-chat"></i>';
-
-            const comments_count = document.createElement('span');
-            comments_count.className = 'comments-count small fw-bold';
-            comments_count.textContent = `${post.comments_count}`;
-            
-            // Like logic
-            like_post(like_btn, likes_count, post);
-            
-            // Comment logic
-            add_comment(comment_btn, comments_count, card, post.id);
-
-            // Append all the elements in order
-            post_reacts.append(like_btn, likes_count, comment_btn, comments_count);
-
-            card.appendChild(post_reacts);
-            fragment.appendChild(card);
-            
-            // Double-click the post to like
-            post_content.addEventListener('dblclick', () => like_btn.click());
+        posts_data['posts'].forEach(post => {
+            build_content_card('post', post, posts_area);
         });
-
-        posts_area.appendChild(fragment);
+        
 
         // ================= Pagination UI =================
         const pagination = document.createElement('div');
         pagination.className = 'pagination-controls mt-3';
 
-        if (data.has_previous) {
+        if (posts_data.has_previous) {
             const prev = document.createElement('button');
             prev.textContent = 'Previous';
-            prev.onclick = () => load_posts(page, page_number - 1, user_id);
+            prev.onclick = () =>load_posts(page, page_number - 1);
             pagination.appendChild(prev);
         }
 
-        if (data.has_next) {
+        if (posts_data.has_next) {
             const next = document.createElement('button');
             next.textContent = 'Next';
-            next.onclick = () => load_posts(page, page_number + 1, user_id);
+            next.onclick = () => load_posts(page, page_number + 1);
             pagination.appendChild(next);
         }
 
         posts_area.appendChild(pagination);
-
-    } catch (error) {
-        console.error(error);
-        posts_area.innerHTML = '<p class="text-danger">Error loading posts.</p>';
     }
+    catch (error){
+        console.error(error);
+        posts_area.innerHTML = `<p class="text-danger">Error loading posts.</p>`;
+    };
 }
 
-function edit_post(edit_btn, card, post_id) {
+function edit_content(tag, edit_btn, card, content_id) {
 
     edit_btn.addEventListener('click', () => {
 
-        // Disable the edit eubtton
-        if (card.querySelector('.post-edit')) return;
+        // Disable the edit button
+        if (card.querySelector(`.${tag}-edit`)) return;
 
-        const textElement = card.querySelector('.post-text');
+        const textElement = card.querySelector(`.${tag}-text`);
 
-        // Create a text form for edititng the post text
+        // Create a text form for edititng the content text
         const textArea = document.createElement('textarea');
-        textArea.className = 'form-control post-edit';
+        textArea.className = `form-control ${tag}-edit`;
         textArea.value = textElement.textContent;
 
-        // replacing the post text element with the text form
+        // replacing the content text element with the editing text area
         textElement.replaceWith(textArea);
 
         // Cancel button 
@@ -272,10 +191,6 @@ function edit_post(edit_btn, card, post_id) {
         cancel_btn.textContent = 'Cancel';
         
         textArea.after(cancel_btn);
-
-        textArea.addEventListener('input', (event) => {
-            save_btn.disabled = event.target.value === '' ? true : false;
-        });
 
         cancel_btn.addEventListener('click', () => {
             textArea.replaceWith(textElement);
@@ -291,6 +206,10 @@ function edit_post(edit_btn, card, post_id) {
 
         cancel_btn.after(save_btn);
 
+        textArea.addEventListener('input', (event) => {
+            save_btn.disabled = event.target.value === '' ? true : false;
+        });
+
         save_btn.addEventListener('click', async () => {
             
             // Disable button while saving
@@ -300,18 +219,18 @@ function edit_post(edit_btn, card, post_id) {
 
             // Trim input
             if (!new_text.trim()) {
-                show_alert('Post cannot be empty', 'danger');
+                show_alert(`${tag} cannot be empty`, 'danger');
                 return;
             }
 
             try {
-                const response = await fetch(`/edit_post/${post_id}`, {
+                const response = await fetch(`/edit_content/${tag}/${content_id}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': APP.csrf
                     },
-                    body: JSON.stringify({post_text: new_text})
+                    body: JSON.stringify({body_text: new_text})
                 });
 
                 const result = await response.json();
@@ -323,19 +242,19 @@ function edit_post(edit_btn, card, post_id) {
 
                 // Replace back with text
                 const updatedText = document.createElement('p');
-                updatedText.className = 'post-text';
+                updatedText.className = `${tag}-text`;
                 updatedText.textContent = new_text;
 
                 textArea.replaceWith(updatedText);
                 save_btn.remove();
                 cancel_btn.remove();
 
-                show_alert('Post updated successfully', 'success');
+                show_alert(`${tag} updated successfully`, 'success');
                 edit_btn.disabled = false;
             }
             catch (error) {
-                show_alert('Failed to update the post', 'danger');
-                console.error(`Error when updating a post: ${error}`);
+                show_alert(`Failed to update the ${tag}`, 'danger');
+                console.error(`Error when updating a ${tag}: ${error}`);
             };
             
             save_btn.disabled = false;
@@ -343,9 +262,9 @@ function edit_post(edit_btn, card, post_id) {
     });
 }
 
-function like_post(like_btn, likes_count, post) {
+function like_content(tag, like_btn, likes_count, content) {
 
-    let isLiked = post.liked;
+    let isLiked = content.liked;
 
     updateUI();
 
@@ -362,7 +281,7 @@ function like_post(like_btn, likes_count, post) {
         updateUI();
 
         try {
-            const response = await fetch(`/like/${post.id}`, {
+            const response = await fetch(`/like/${tag}/${content.id}`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': APP.csrf
@@ -398,76 +317,80 @@ function like_post(like_btn, likes_count, post) {
     }
 }
 
-function add_comment(comment_btn, comments_count, card, post_id) {
+function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) {
     comment_btn.addEventListener('click', () => {
 
-        if (card.querySelector('.comment-text')) return;
-
-        // Redirect to login page if not logged-in
         if (APP.userId === "None"){
             window.location.href = "/login";
             return; 
         };
 
-        // Create a text area for comment text
+        const replyContainer = card.querySelector('.reply-input-container');
+
+        // Prevent multiple inputs
+        if (replyContainer.querySelector('.comment-text')) return;
+
+        comment_btn.disabled = true;
+
         const textArea = document.createElement('textarea');
         textArea.className = 'form-control comment-text';
         textArea.placeholder = 'Write a comment...';
 
-        card.appendChild(textArea);
+        replyContainer.appendChild(textArea);
 
-        textArea.addEventListener('input', (event) => {
-            add_comment_btn.disabled = event.target.value === '' ? true : false;
-        });
-        
-        // Cancel button 
         const cancel_btn = document.createElement('button');
         cancel_btn.className = 'btn btn-danger btn-sm mt-2';
         cancel_btn.textContent = 'Cancel';
-        
         textArea.after(cancel_btn);
+
+        const add_reply_btn = document.createElement('button');
+        add_reply_btn.className = 'btn btn-primary mt-2';
+        add_reply_btn.textContent = 'Add Comment';
+        add_reply_btn.disabled = true;
+
+        cancel_btn.after(add_reply_btn);
+
+        textArea.addEventListener('input', (event) => {
+            add_reply_btn.disabled = event.target.value.trim() === '';
+        });
 
         cancel_btn.addEventListener('click', () => {
             textArea.remove();
-            add_comment_btn.remove();
+            add_reply_btn.remove();
             cancel_btn.remove();
             comment_btn.disabled = false;
         });
 
-        const add_comment_btn = document.createElement('button');
-        add_comment_btn.className = 'btn btn-primary'
-        add_comment_btn.textContent = 'Add Comment';
-        add_comment_btn.disabled = true; // disable it untill there's input
+        add_reply_btn.addEventListener('click', async () => {
 
-        cancel_btn.after(add_comment_btn);
+            add_reply_btn.disabled = true;
 
-        add_comment_btn.addEventListener('click', async () => {
-            // disable the save button while saving
-            add_comment_btn.disabled = true;
+            const reply_text = textArea.value.trim();
 
-            const comment_text = textArea.value;
-            
-            // Trim input
-            if (!comment_text.trim()) {
+            if (!reply_text) {
                 show_alert('Comment cannot be empty', 'danger');
+                add_reply_btn.disabled = false;
                 return;
             }
-            
+
             try {
                 const response = await fetch(`/comment/${post_id}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': APP.csrf
-                        },
-                        body: JSON.stringify({comment_text: comment_text})
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': APP.csrf
+                    },
+                    body: JSON.stringify({
+                        body_text: reply_text,
+                        parent_id: comment_id
+                    })
                 });
 
                 const result = await response.json();
 
                 if (result.error) {
                     show_alert(result.error, 'danger');
-                    add_comment_btn.disabled = false;
+                    add_reply_btn.disabled = false;
                     return;
                 }
 
@@ -477,18 +400,142 @@ function add_comment(comment_btn, comments_count, card, post_id) {
                 // Clean UI
                 textArea.remove();
                 cancel_btn.remove();
-                add_comment_btn.remove();
+                add_reply_btn.remove();
                 comment_btn.disabled = false;
-
+                load_posts('index');
+                show_alert(result.message, 'success');
             }
             catch(error) {
                 show_alert('Failed to add comment', 'danger');
-                console.error(`Error when adding the comment: ${error}`);
-            };
-            add_comment_btn.disabled = false;            
+            }
         });
     });
+}
 
+function render_comments(comments, container, level = 0) {
+
+    comments.forEach(comment => {
+        const card = document.createElement('div');
+        card.className = 'comment-card';
+
+        // indentation
+        card.style.marginLeft = `${level * 20}px`;
+
+        // build comment UI
+        build_content_card('comment', comment, card);
+
+        // append to parent
+        container.appendChild(card);
+
+    });
+}
+
+
+function build_content_card(tag, content, content_area) {
+        
+        const card = document.createElement('div');
+        card.className = `${tag}-card`;
+
+        // Content Meta Data
+        const content_meta = document.createElement('div');
+        content_meta.className = `${tag}-meta`;
+        
+        content_meta.innerHTML = `
+            <a href="/profile/${content.user_id}">
+                <span class="${tag}-user">${content.user}</span>
+            </a>
+            <span class="${tag}-date">${content.created_at}</span>
+        `;
+
+        card.appendChild(content_meta);
+
+        // Edit Button
+        if (content.user_id == APP.userId) {
+            const edit_btn = document.createElement('button');
+            edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
+            edit_btn.textContent = 'Edit';
+
+            content_meta.appendChild(edit_btn);
+
+            edit_content(tag, edit_btn, card, content.id);
+        };
+
+        // Content Text
+        const content_text = document.createElement('div');
+        content_text.className = 'content-text';
+        
+        const text = document.createElement('p');
+        text.className = `${tag}-text`;
+        text.textContent = content.body_text;
+        
+        content_text.appendChild(text);
+
+        card.appendChild(content_text);
+        
+        // Content Reactions
+        const content_reacts = document.createElement('div');
+        content_reacts.className = `${tag}-reacts d-flex align-items-center mt-2`;
+
+        // --- Like Section ---
+        const like_btn = document.createElement('button');
+        like_btn.className = 'btn btn-link p-1 border-0';
+        like_btn.innerHTML = content.liked
+        ? '<i class="bi bi-heart-fill text-danger"></i>'
+        : '<i class="bi bi-heart"></i>';
+
+        const likes_count = document.createElement('span');
+        likes_count.className = 'likes-count small fw-bold';
+        likes_count.textContent = `${content.likes_count}`;
+
+        // --- Reply Section ---
+        const reply_btn = document.createElement('button');
+        reply_btn.className = 'btn btn-link text-primary p-1 ml-2'; 
+        reply_btn.innerHTML = '<i class="bi bi-chat"></i>';
+
+        const replies_count = document.createElement('span');
+        replies_count.className = 'replies-count small fw-bold';
+        replies_count.textContent = `${content.replies_count}`;
+        
+        // Like logic
+        like_content(tag, like_btn, likes_count, content);
+        
+        // Reply logic
+        let comment_id;
+        let post_id;
+        if (tag === 'comment') {
+            comment_id = content.id;
+            post_id = content.post_id;
+        }
+        else if (tag === 'post') {
+            comment_id = null;
+            post_id = content.id;
+        };
+
+        const replyContainer = document.createElement('div');
+        replyContainer.className = 'reply-input-container';
+                   
+        add_reply(reply_btn, replies_count, card, post_id, comment_id);
+
+        // Append all the elements in order
+        content_reacts.append(like_btn, likes_count, reply_btn, replies_count);
+
+        card.appendChild(content_reacts);
+        card.appendChild(replyContainer);
+
+        // Load Comments for this content
+        if (content.replies && content.replies.length > 0) {
+            const repliesContainer = document.createElement('div');
+            repliesContainer.className = 'replies-container';
+
+            card.appendChild(repliesContainer);
+            repliesContainer.innerHTML = '';
+            render_comments(content.replies, repliesContainer, 1);
+        }
+
+        // Double-click the content to like
+        content_text.addEventListener('dblclick', () => like_btn.click());
+
+        content_area.appendChild(card);
 }
 
 // Helper
