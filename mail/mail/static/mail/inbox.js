@@ -37,11 +37,11 @@ function compose_email(email = null) {
       : `Re: ${email.subject}`;
 
     body.value =
-`On ${email.timestamp}, ${email.sender} wrote:
+    `On ${email.timestamp}, ${email.sender} wrote:
 
-${email.body}
+    ${email.body}
 
-`;
+    `;
   }
 }
 
