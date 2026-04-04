@@ -10,6 +10,7 @@ urlpatterns = [
     path("create_post", views.create_post, name="create_post"),
     path("posts/<str:page>", views.posts, name="posts"),
     path('profile/<int:user_id>', views.profile_page, name="profile_page"),
+    path('edit_profile/<int:user_id>', views.edit_profile, name="edit_profile"),
     path('follow/<int:user_id>', views.follow_toggle, name='follow_toggle'),
     path('following', views.following, name="following"),
     path('edit_content/<str:content_type>/<int:content_id>', views.edit_content, name="edit_content"),

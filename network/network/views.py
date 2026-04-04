@@ -9,9 +9,11 @@ from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 from .models import User, Post, Follow, PostReaction, CommentReaction, Comment
 
+import random
 
 def index(request):
     return render(request, "network/index.html")
+
 @login_required
 def profile_page(request, user_id):
 
@@ -21,12 +23,76 @@ def profile_page(request, user_id):
         follower=request.user,
         following_id=user_id
     ).exists()
-    return render(request, "network/user_profile.html", {
+
+    user_data = {
             'id' : user_id,
             'username': user.username,
+            'email': user.email,
+            'photo_url' : user.photo.url if user.photo else None,
+            'profile_color' : user.profile_color,
             'profile_data': user.profile_data(),
             'following' : is_following
-        })
+        }
+
+    return render(request, "network/user_profile.html", {'user_data': user_data})
+
+@login_required
+def edit_profile(request, user_id):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST request required."}, status=400)
+
+    user = User.objects.get(id=user_id)
+
+    if user != request.user:
+        return JsonResponse({"error": "Not allowed."}, status=403)
+
+    uploaded_photo = request.FILES.get('photo')
+    new_username = request.POST.get('username')
+    new_email = request.POST.get('email')
+
+    old_password = request.POST.get('old_password')
+
+    if not new_username or not new_email:
+        return JsonResponse({"error": "Username or Email cannot be empty!"}, status=400)
+    
+    if len(new_username) < 3:
+        return JsonResponse({"error": "Username too short"}, status=400)
+
+    if User.objects.exclude(id=user.id).filter(username=new_username).exists():
+        return JsonResponse({"error": "Username already taken"}, status=400)  
+  
+    color = request.POST.get('color')
+
+    try:
+        if color:
+            user.profile_color = color
+
+        if uploaded_photo:
+            if user.photo:
+                user.photo.delete(save=False)
+            user.photo = uploaded_photo
+        user.username = new_username
+        user.email = new_email
+
+        if old_password:
+            auth = authenticate(request, username=request.user.username, password=old_password)
+            if auth is None:
+                return JsonResponse({"error": "Invalid Old Password"}, status=403)
+            
+            new_password = request.POST.get('new_password')
+            confirm_password = request.POST.get('confirm_password')
+
+            if new_password != confirm_password:
+                return JsonResponse({"error": "New Password and Confirm Password must match!"}, status=400)
+            
+            user.set_password(new_password)
+
+        user.save()
+        
+        return JsonResponse({"message": "Profile Updated Successfully."}, status=200)
+    
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
 @login_required
 def follow_toggle(request, user_id):
@@ -67,10 +133,12 @@ def create_post(request):
 
     try:
         post_text = is_valid_content('post', request)
+        post_image = request.FILES.get('image')
 
         post = Post.objects.create(
             user=request.user,
             body_text=post_text,
+            image=post_image
         )
 
         return JsonResponse({
@@ -205,24 +273,25 @@ def add_comment(request, post_id):
 
     try:
         post = get_object_or_404(Post, pk=post_id)
-        data = json.loads(request.body)
-
-        body_text = data.get("body_text")
-        parent_id = data.get("parent_id")
-
-        if not body_text or not body_text.strip():
-            return JsonResponse({"error": "Empty comment"}, status=400)
+        
+        comment_text = is_valid_content('comment', request)
+        print(comment_text)
+        comment_image = request.FILES.get('image')
+        print(f"comment_image: {comment_image}")
+        parent_id = request.POST.get("parent_id")
+        
 
         parent = None
-        if parent_id:
+        if parent_id != 'null': 
             parent = Comment.objects.get(pk=parent_id)
-
+        print(f"parent_id: {parent_id}")
         Comment.objects.create(
             user=request.user,
             post=post,
             parent=parent,
-            body_text=body_text
-        ) 
+            body_text=comment_text,
+            image=comment_image
+        )
 
         return JsonResponse({
             "message": "Comment added",
@@ -235,16 +304,11 @@ def add_comment(request, post_id):
 # Helper
 def is_valid_content(type, request):
 
-    if request.content_type != "application/json":
-        raise ValidationError("JSON required.")
-
     try:
-        data = json.loads(request.body)
-
         if type == 'post':
-            content_text = data.get("body_text")
+            content_text = request.POST.get("body_text")
         elif type == 'comment':
-            content_text = data.get("body_text")
+            content_text = request.POST.get("body_text")
 
     except json.JSONDecodeError:
         raise ValidationError("Invalid JSON.")
@@ -301,11 +365,9 @@ def login_view(request):
     else:
         return render(request, "network/login.html")
 
-
 def logout_view(request):
     logout(request)
     return HttpResponseRedirect(reverse("index"))
-
 
 def register(request):
     if request.method == "POST":
@@ -322,7 +384,7 @@ def register(request):
 
         # Attempt to create new user
         try:
-            user = User.objects.create_user(username, email, password)
+            user = User.objects.create_user(username, email, password, profile_color=generate_color())
             user.save()
         except IntegrityError:
             return render(request, "network/register.html", {
@@ -332,3 +394,13 @@ def register(request):
         return HttpResponseRedirect(reverse("index"))
     else:
         return render(request, "network/register.html")
+
+def generate_color():
+
+    hex_str = "0123456789ABCDEF"
+    color = "#"
+
+    for _ in range(6):
+        color += random.choice(hex_str)
+
+    return color

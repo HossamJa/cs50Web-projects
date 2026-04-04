@@ -1,4 +1,4 @@
-const APP = {
+export const APP = {
   userId: document.body.dataset.userId,
   username: document.querySelector('#username')?.textContent,
   csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
@@ -35,12 +35,44 @@ function create_post(section) {
 
     section.className = 'create-post';
 
+    // Post Text
     const textArea = document.createElement('textarea');
     textArea.className = 'new-post-text';
     textArea.id = 'post-text';
     textArea.placeholder = `What's on your mind ${APP.username}?`;
     section.appendChild(textArea);
 
+    // Post Images
+    const imageInputArea = document.createElement('div');
+    imageInputArea.className = 'image-input-area';
+
+    const image_input = document.createElement('input');
+    image_input.type = 'file';
+    image_input.accept = 'image/*';
+
+    // Visible image preview
+    const image_preview = document.createElement('div');
+    image_preview.className = 'image-preview';
+
+    // When user selects image
+    image_input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+
+        if (file) {
+            const previewUrl = URL.createObjectURL(file);
+
+            image_preview.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = previewUrl;
+            img.className = 'post-img';
+
+            image_preview.appendChild(img);
+        }
+    });
+
+    imageInputArea.append(image_input, image_preview);
+    section.append(imageInputArea);
+    
     const post_btn = document.createElement('button');
     post_btn.className = 'btn btn-primary';
     post_btn.textContent = 'Post';
@@ -54,6 +86,7 @@ function create_post(section) {
 
     post_btn.addEventListener('click', async () => {
         
+        const formData = new FormData();
         const post_text = textArea.value;        
 
         post_btn.disabled = true;
@@ -64,15 +97,19 @@ function create_post(section) {
             return;
         };
 
+        formData.append('body_text', post_text)
+        if (image_input.files[0]) {
+            formData.append('image', image_input.files[0]);
+        };
+
         try {
             const response = await fetch('/create_post', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'X-CSRFToken': APP.csrf,
                 },
                 credentials: 'same-origin',
-                body: JSON.stringify({body_text:post_text})
+                body: formData
             });
 
             const result = await response.json();
@@ -85,7 +122,10 @@ function create_post(section) {
                 show_alert(result.message, 'success');
                 // clearing the post form
                 textArea.value = "";
-                load_posts('index')
+                image_input.value = "";
+                image_preview.innerHTML = '';
+
+                load_posts('index');
                 post_btn.disabled = true;                
             };
         }
@@ -338,10 +378,41 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
 
         replyContainer.appendChild(textArea);
 
+        // Comment Images
+        const imageInputArea = document.createElement('div');
+        imageInputArea.className = 'image-input-area comment-image';
+
+        const image_input = document.createElement('input');
+        image_input.type = 'file';
+        image_input.accept = 'image/*';
+
+        // Visible image preview
+        const image_preview = document.createElement('div');
+        image_preview.className = 'cmnt-image-preview';
+
+        // When user selects image
+        image_input.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+
+            if (file) {
+                const previewUrl = URL.createObjectURL(file);
+
+                image_preview.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = previewUrl;
+                img.className = 'comment-img';
+
+                image_preview.appendChild(img);
+            }
+        });
+
+        imageInputArea.append(image_input, image_preview);
+        textArea.after(imageInputArea);
+
         const cancel_btn = document.createElement('button');
         cancel_btn.className = 'btn btn-danger btn-sm mt-2';
         cancel_btn.textContent = 'Cancel';
-        textArea.after(cancel_btn);
+        imageInputArea.after(cancel_btn);
 
         const add_reply_btn = document.createElement('button');
         add_reply_btn.className = 'btn btn-primary mt-2';
@@ -358,6 +429,7 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
             textArea.remove();
             add_reply_btn.remove();
             cancel_btn.remove();
+            imageInputArea.remove()
             comment_btn.disabled = false;
         });
 
@@ -373,17 +445,22 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
                 return;
             }
 
+            const formData = new FormData();
+            
+            formData.append('body_text', reply_text);
+            formData.append('parent_id', comment_id);
+
+            if (image_input.files[0]) {
+                formData.append('image', image_input.files[0]);
+            }
+
             try {
                 const response = await fetch(`/comment/${post_id}`, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
                         'X-CSRFToken': APP.csrf
                     },
-                    body: JSON.stringify({
-                        body_text: reply_text,
-                        parent_id: comment_id
-                    })
+                    body: formData
                 });
 
                 const result = await response.json();
@@ -398,9 +475,8 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
                 comments_count.textContent = result.comments_count;
 
                 // Clean UI
-                textArea.remove();
-                cancel_btn.remove();
-                add_reply_btn.remove();
+                imageInputArea.remove();
+
                 comment_btn.disabled = false;
                 load_posts('index');
                 show_alert(result.message, 'success');
@@ -430,7 +506,6 @@ function render_comments(comments, container, level = 0) {
     });
 }
 
-
 function build_content_card(tag, content, content_area) {
         
         const card = document.createElement('div');
@@ -440,12 +515,34 @@ function build_content_card(tag, content, content_area) {
         const content_meta = document.createElement('div');
         content_meta.className = `${tag}-meta`;
         
-        content_meta.innerHTML = `
-            <a href="/profile/${content.user_id}">
-                <span class="${tag}-user">${content.user}</span>
-            </a>
-            <span class="${tag}-date">${content.created_at}</span>
-        `;
+        // Profile link
+        const profile_link = document.createElement('a')
+        profile_link.href = `/profile/${content.user_id}`
+
+        // Avatar
+        const avatarArea = document.createElement('div');
+        avatarArea.className = 'photo-profile';
+
+        updateAvatarPreview(
+            content.user,
+            content.user_avatar,
+            content.user_color,
+            avatarArea
+        );
+
+        // Username
+        const usernameArea = document.createElement('span');
+        usernameArea.className = `${tag}-user`;
+        usernameArea.textContent = content.user;
+
+        profile_link.append(avatarArea, usernameArea);
+
+        // Date 
+        const dateArea = document.createElement('span');
+        dateArea.className = `${tag}-date`;
+        dateArea.textContent = content.created_at;
+
+        content_meta.append(profile_link, dateArea);
 
         card.appendChild(content_meta);
 
@@ -460,6 +557,10 @@ function build_content_card(tag, content, content_area) {
             edit_content(tag, edit_btn, card, content.id);
         };
 
+        // Content section
+        const content_section = document.createElement('div');
+        content_section.className = `${tag}-content-section`;
+
         // Content Text
         const content_text = document.createElement('div');
         content_text.className = 'content-text';
@@ -470,7 +571,22 @@ function build_content_card(tag, content, content_area) {
         
         content_text.appendChild(text);
 
-        card.appendChild(content_text);
+        content_section.appendChild(content_text);
+
+        // Content Image
+        if (content.image){
+            const contentImageArea = document.createElement('div');
+            contentImageArea.className = `${tag}-img-area`;
+
+            const content_img = document.createElement('img');
+            content_img.src = content.image;
+            content_img.className = `${tag}-img`;
+            contentImageArea.appendChild(content_img);
+
+            content_section.appendChild(contentImageArea);
+        }
+
+        card.appendChild(content_section);
         
         // Content Reactions
         const content_reacts = document.createElement('div');
@@ -533,9 +649,26 @@ function build_content_card(tag, content, content_area) {
         }
 
         // Double-click the content to like
-        content_text.addEventListener('dblclick', () => like_btn.click());
+        content_section.addEventListener('dblclick', () => like_btn.click());
 
         content_area.appendChild(card);
+}
+
+export function updateAvatarPreview(username, photo_url, color, pic_area){
+    pic_area.innerHTML = '';
+    if (photo_url) {
+        const img = document.createElement('img');
+        img.src = photo_url;
+        img.className = 'avatar-img';
+        pic_area.appendChild(img);
+    } else {
+        const fallback = document.createElement('div');
+        fallback.className = 'avatar-fallback';
+        fallback.textContent = username ? username[0] : '?';
+        fallback.style.backgroundColor = color ? color : "#7f7777";
+
+        pic_area.appendChild(fallback);
+    }
 }
 
 // Helper
