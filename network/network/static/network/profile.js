@@ -1,4 +1,4 @@
-import {load_posts, show_alert, updateAvatarPreview} from './index.js';
+import {load_posts, show_alert, updateAvatarPreview, handleImagePreview} from './index.js';
 import {APP} from './index.js';
 
 const PROFILE = JSON.parse(document.getElementById('user-data').textContent);
@@ -50,20 +50,7 @@ function edit_profile(){
     avatar_preview.addEventListener('click', () => photo_input.click());
 
     // When user selects image
-    photo_input.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-
-        if (file) {
-            const previewUrl = URL.createObjectURL(file);
-
-            avatar_preview.innerHTML = '';
-            const img = document.createElement('img');
-            img.src = previewUrl;
-            img.className = 'avatar-img';
-
-            avatar_preview.appendChild(img);
-        }
-    });
+    handleImagePreview(photo_input, avatar_preview, 'avatar-img')
 
     avatar_container.append(photo_input, avatar_preview);
     edit_section.appendChild(createField("Profile Photo", avatar_container));
@@ -86,7 +73,6 @@ function edit_profile(){
 
     edit_section.appendChild(createField("Profile Color", color_input));
 
-
     // Username
     const username_input = document.createElement('input');
     username_input.type = 'text';
@@ -104,6 +90,7 @@ function edit_profile(){
             );
         }
     });
+
     edit_section.appendChild(createField("Username", username_input));
 
     // Email 
@@ -286,17 +273,18 @@ function follow() {
 
     function updateButton() {
         follow_btn.textContent = isFollowing ? 'Unfollow' : 'Follow';
-        follow_btn.classList.toggle('btn-danger', isFollowing);
-        follow_btn.classList.toggle('btn-primary', !isFollowing);
-    }
 
-    function updateCounts(data) {
-        document.querySelector('#followers-count').textContent = `${data.followers_count} Followers`;
+        follow_btn.classList.remove('btn-primary', 'btn-danger');
+
+        if (isFollowing) {
+            follow_btn.classList.add('btn-danger');
+        } else {
+            follow_btn.classList.add('btn-primary');
+        }
     }
 }
 
 // Helper
-
 function createField(labelText, inputElement) {
     const wrapper = document.createElement('div');
     wrapper.className = 'form-group';

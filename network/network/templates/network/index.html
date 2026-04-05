@@ -4,16 +4,39 @@
 {% block body %}
     <body data-page="index">
         
-    <div class="feed">
-        <div id="page-title"></div>
+    <div class="feed-container">
+        <div class="feed">
 
-        {% if user.is_authenticated %}
-            <div id="alert-container"></div>
-            <div class="create-post"></div>
-        {% endif %}
+            <div id="page-title" class="mb-3"></div>
 
-        <div class="posts_area index" ></div>
+            {% if user.is_authenticated %}
+                <div id="alert-container"></div>
+
+                <!-- Top create post (visible at top only) -->
+                <div class="create-post top-create"></div>
+            {% endif %}
+
+            <div class="posts_area index"></div>
+        </div>
     </div>
+
+    <!-- Floating Button -->
+    {% if user.is_authenticated %}
+    <button id="floating-create-btn" class="floating-btn">
+        <i class="bi bi-plus-lg"></i> Create Post
+    </button>
+
+    <!-- Modal -->
+    <div id="createPostModal" class="custom-modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5>Create Post</h5>
+                <button id="closeModal">&times;</button>
+            </div>
+            <div class="create-post modal-create"></div>
+        </div>
+    </div>
+    {% endif %}
 
     <script type="module" src="{% static 'network/index.js' %}"></script>
 

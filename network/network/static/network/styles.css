@@ -1,73 +1,43 @@
+/* ===== GLOBAL ===== */
 body {
-    background-color: azure;
+    background: #f0f2f5;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: white !important;
+    border-bottom: 1px solid #e6e6e6;
+}
+
+/* ===== FEED ===== */
+.feed-container {
+    display: flex;
+    justify-content: center;
 }
 
 .feed {
-    margin: 15px;
+    width: 100%;
+    max-width: 600px;
+    padding: 20px 10px;
 }
 
-.create-post {
-    padding: 15px;
-    background-color: aliceblue;
-}
-
-.all-posts {
-    margin: 10px;
-    background-color: white;
-}
-
-.post-reacts button {
-  background: transparent;
-  box-shadow: none;
-}
-
-.post-reacts button:hover {
-  background: transparent !important;
-}
-
-.post-reacts button i {
-  transition: 0.2s ease;
-}
-
-.post-reacts button:hover i {
-  color: #dc3545;
-  transform: scale(1.15);
-}
-.post-reacts button:hover {
-  transform: scale(1.1);
-  transition: 0.2s;
-}
-
-.post-reacts i {
-  transition: transform 0.2s ease;
-}
-
-.post-reacts button:active i {
-  transform: scale(1.3);
-}
-
-
-.replies-container {
-    margin-left: 20px;
-    border-left: 2px solid #eee;
-    padding-left: 10px;
-}
-
-.avatar-container {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 15px;
-}
-
-.avatar-preview, .photo-profile {
-    width: 100px;
-    height: 100px;
+/* =========================
+   AVATAR 
+========================= */
+.photo-profile {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
     border-radius: 50%;
-    cursor: pointer;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: #ddd;
 }
 
 .avatar-img {
@@ -79,20 +49,407 @@ body {
 .avatar-fallback {
     width: 100%;
     height: 100%;
-    font-size: 40px;
+    font-weight: bold;
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.form-group {
-    margin-bottom: 12px;
-    display: flex;
-    flex-direction: column;
+/* smaller avatars for comments */
+.comment-card .photo-profile {
+    width: 32px;
+    height: 32px;
 }
 
-.form-group label {
-    font-weight: bold;
-    margin-bottom: 5px;
+/* =========================
+   CREATE POST
+========================= */
+.create-post {
+    background: white;
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.new-post-text {
+    width: 100%;
+    border: none;
+    resize: none;
+    outline: none;
+    font-size: 16px;
+    min-height: 70px;
+}
+
+/* =========================
+   POSTS
+========================= */
+.post-card {
+    background: white;
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    transition: 0.2s;
+}
+
+/* ===== META ===== */
+.post-meta,
+.comment-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.post-meta a,
+.comment-meta a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: black;
+}
+
+.post-user,
+.comment-user {
+    font-weight: 600;
+}
+
+.post-date,
+.comment-date {
+    font-size: 12px;
+    color: gray;
+}
+
+/* =========================
+   CONTENT
+========================= */
+.content-text p {
+    margin: 5px 0;
+}
+
+.post-img,
+.comment-img {
+    width: 100%;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+/* =========================
+   REACT BUTTONS
+========================= */
+.post-reacts,
+.comment-reacts {
+    display: flex;
+
+    margin-top: 10px;
+}
+.comment-reacts {
+    justify-content: flex-end !important;
+}
+
+.post-reacts button,
+.comment-reacts button {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+.post-reacts i,
+.comment-reacts i {
+    font-size: 18px;
+    transition: 0.2s;
+    transition: transform 0.2s ease;
+}
+
+.post-reacts button:hover i,
+.comment-reacts button:hover i {
+  color: #dc3545;
+  transform: scale(1.15);
+}
+
+.post-reacts button:hover {
+  background: transparent !important;
+  transform: scale(1.1);
+  transition: 0.2s;
+}
+
+.post-reacts button i {
+  transition: 0.2s ease;
+}
+
+.post-reacts button:active i {
+  transform: scale(1.3);
+}
+
+/* =========================
+   COMMENTS 
+========================= */
+
+/* container */
+.replies-container {
+    margin-top: 10px;
+    border-left: 2px solid #e4e6eb; /* Reddit line */
+    border-bottom-left-radius: 30px;
+}
+
+/* each comment */
+.comment-card {
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+    padding: 8px 0px;
+    margin-top: 8px;
+    border-radius: 10px;
+    position: relative;
+}
+
+/* REMOVE nested duplicate card spacing */
+.comment-card > .comment-card {
+    padding: 0;
+    margin: 0;
+}
+
+/* comment content style */
+.comment-content-section {
+    background: #f0f2f5;
+    border-radius: 12px;
+    margin-top: 5px;
+    padding: 10px;
+}
+
+/* meta alignment */
+.comment-meta {
+    align-items: center;
+}
+
+/* push content right of avatar */
+.comment-meta a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* =========================
+   COMMENT INPUT
+========================= */
+.comment-text {
+    border-radius: 12px;
+    resize: none;
+}
+
+.comment-text:focus {
+    border-color: #1da1f2;
+    outline: none;
+}
+
+/* reply input container */
+.reply-input-container {
+    margin-top: 8px;
+}
+
+/* =========================
+   IMAGE INPUT
+========================= */
+.image-input-area {
+    margin-top: 10px;
+}
+
+.image-preview img,
+.cmnt-image-preview img {
+    width: 100%;
+    border-radius: 10px;
+    margin-top: 8px;
+}
+
+/* =========================
+   BUTTONS
+========================= */
+button {
+    border-radius: 20px !important;
+}
+
+.btn-primary {
+    background: #1da1f2;
+    border: none;
+}
+
+.btn-primary:hover {
+    background: #0d8ddb;
+}
+
+.btn-danger {
+    border-radius: 20px;
+}
+
+.btn-success {
+    border-radius: 20px;
+}
+
+/* edit buttons */
+.edit-btn {
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.post-edit {
+    margin-top: 6px;
+}
+
+/* =========================
+   PAGINATION
+========================= */
+.pagination-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.pagination-controls button {
+    border: none;
+    background: white;
+    padding: 8px 15px;
+    border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    cursor: pointer;
+}
+
+.pagination-controls button:hover {
+    background: #1da1f2;
+    color: white;
+}
+
+/* =========================
+   FLOATING BUTTON
+========================= */
+.floating-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1da1f2;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 50px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.floating-btn:hover {
+    background: #0d8ddb;
+}
+
+/* =========================
+   MODAL
+========================= */
+.custom-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    width: 500px;
+    max-width: 90%;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* =========================
+   PROFILE PAGE 
+========================= */
+.photo-profile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ===== REPLY BUTTONS LAYOUT ===== */
+.reply-btns-area {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+/* group right buttons */
+.reply-btns-area button {
+    margin-left: 8px;
+}
+
+/* push buttons to right */
+.reply-btns-area button:first-of-type {
+    margin-left: auto;
+}
+
+/* hide default input */
+.image-input-area input {
+    display: none;
+}
+
+/* custom icon button */
+.image-input-area::before {
+    content: "\F36D";
+    font-family: "bootstrap-icons";
+    font-size: 20px;
+    cursor: pointer;
+    color: #1da1f2;
+    transition: 0.2s;
+}
+
+.image-input-area:hover::before {
+    transform: scale(1.2);
+}
+
+.post-btns-area {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+/* push button right */
+.post-btns-area button {
+    margin-left: auto;
+}
+
+/* wrapper */
+.image-preview-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+/* remove button */
+.remove-image-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 22px;
+    text-align: center;
+}
+
+.remove-image-btn:hover {
+    background: rgba(0,0,0,0.8);
 }

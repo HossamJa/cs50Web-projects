@@ -2,45 +2,54 @@
 {% load static %}
 
 {% block body %}
-<div id="profile-page">
+<div id="profile-page" class="profile-container">
     <div id="alert-container"></div>   
-    <div id="profile-content">
-        <!-- To converts the whole Python dict into JSON script tag -->
+
         {{ user_data|json_script:"user-data" }}
+    <div id="profile-content">
+        <!-- HEADER -->
+        <div class="profile-header">
 
+            <div class="profile-avatar">
+                <div class="photo-profile"></div>
+            </div>
 
-        <div class="photo-profile"></div>
-        <div class="profile-data">
-            <h1>{{user_data.username}}</h1>
-            <span id="posts-count">{{user_data.profile_data.posts_count}} Posts</span>
-            <span id="followers-count">{{user_data.profile_data.followers_count}} Followers</span>
-            <span id="following-count">{{user_data.profile_data.following_count}} Following</span>
+            <div class="profile-info">
+                <div class="profile-top">
+                    <h2>{{user_data.username}}</h2>
+
+                    <div id="btns_area">
+                        {% if user.is_authenticated and user.pk != user_data.id %}
+                            <button 
+                                class="btn follow-btn"
+                                id="follow-btn"
+                                data-user-id="{{ user_data.id }}"
+                                data-following="{{ user_data.following|yesno:'true,false' }}"
+                            ></button>
+                        {% elif user.pk == user_data.id %}
+                            <button class="btn edit-btn" id="edit-profile">Edit Profile</button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="profile-stats">
+                    <span><strong id="posts-count">{{user_data.profile_data.posts_count}}</strong> Posts</span>
+                    <span><strong id="followers-count">{{user_data.profile_data.followers_count}}</strong> Followers</span>
+                    <span><strong id="following-count">{{user_data.profile_data.following_count}}</strong> Following</span>
+                </div>
+
+                <div class="bio-section">
+                    Epic Fantasy Fiction Books and Worldbuilding...
+                </div>
+            </div>
         </div>
-        <div class="bio-section">
-            Epic Fantasy Fiction Books and Worldbuilding. 
-            An adventure of Castles, Swords, Monsters and Medieval 
-            Fantasy Magic awaits you in the Tauverald Series.
-        </div>
 
-        <div id="btns_area">
-            {% if user.is_authenticated and user.pk != user_data.id %}
-                <button 
-                    class="profile-btn" 
-                    id="follow-btn"
-                    data-user-id="{{ user_data.id }}"
-                    data-following="{{ user_data.following|yesno:'true,false' }}"
-                >
-                </button>
-            {% elif user.pk == user_data.id %}
-                <button class="profile-btn" id="edit-profile">⚙ Edit Profile</button>
-            {% endif %}
-        </div>
-
-        <div class="posts_area profile">
-
-        </div>
+        <!-- POSTS -->
+        <div class="posts_area profile"></div>
     </div>
 </div>
+
 <script type="module" src="{% static 'network/profile.js' %}"></script>
 
 {% endblock %}
+

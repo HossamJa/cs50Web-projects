@@ -275,16 +275,13 @@ def add_comment(request, post_id):
         post = get_object_or_404(Post, pk=post_id)
         
         comment_text = is_valid_content('comment', request)
-        print(comment_text)
         comment_image = request.FILES.get('image')
-        print(f"comment_image: {comment_image}")
         parent_id = request.POST.get("parent_id")
-        
-
         parent = None
+        
         if parent_id != 'null': 
             parent = Comment.objects.get(pk=parent_id)
-        print(f"parent_id: {parent_id}")
+
         Comment.objects.create(
             user=request.user,
             post=post,
