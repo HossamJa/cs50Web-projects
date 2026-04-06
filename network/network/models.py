@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 class User(AbstractUser):
     photo = models.ImageField(upload_to='profile_photos/', blank=True, null=True)
     profile_color = models.CharField(max_length=7, default="#747474")     
+    bio = models.TextField(blank=True, null=True)
+
     def profile_data(self):
         return {
             'followers_count': self.followers.count(),

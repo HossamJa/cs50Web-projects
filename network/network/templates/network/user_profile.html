@@ -3,10 +3,9 @@
 
 {% block body %}
 <div id="profile-page" class="profile-container">
-    <div id="alert-container"></div>   
 
-        {{ user_data|json_script:"user-data" }}
     <div id="profile-content">
+
         <!-- HEADER -->
         <div class="profile-header">
 
@@ -27,7 +26,7 @@
                                 data-following="{{ user_data.following|yesno:'true,false' }}"
                             ></button>
                         {% elif user.pk == user_data.id %}
-                            <button class="btn edit-btn" id="edit-profile">Edit Profile</button>
+                            <button class="btn edit-btn" id="edit-profile-btn">⚙ Edit Profile</button>
                         {% endif %}
                     </div>
                 </div>
@@ -39,7 +38,7 @@
                 </div>
 
                 <div class="bio-section">
-                    Epic Fantasy Fiction Books and Worldbuilding...
+                    <p>{{user_data.bio}}</p>
                 </div>
             </div>
         </div>

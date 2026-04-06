@@ -12,7 +12,22 @@ from .models import User, Post, Follow, PostReaction, CommentReaction, Comment
 import random
 
 def index(request):
+
+    user_id = request.user.id
+    
+    if user_id:
+
+        user = User.objects.get(pk=user_id)
+        user_data = {
+                'id' : user_id,
+                'username': user.username,
+                'photo_url' : user.photo.url if user.photo else None,
+                'profile_color' : user.profile_color,
+            }
+        return render(request, "network/index.html", {'user_data':user_data})
+    
     return render(request, "network/index.html")
+
 
 @login_required
 def profile_page(request, user_id):
@@ -28,6 +43,7 @@ def profile_page(request, user_id):
             'id' : user_id,
             'username': user.username,
             'email': user.email,
+            'bio': user.bio if user.bio else "",
             'photo_url' : user.photo.url if user.photo else None,
             'profile_color' : user.profile_color,
             'profile_data': user.profile_data(),
@@ -48,6 +64,7 @@ def edit_profile(request, user_id):
 
     uploaded_photo = request.FILES.get('photo')
     new_username = request.POST.get('username')
+    new_bio = request.POST.get('bio')
     new_email = request.POST.get('email')
 
     old_password = request.POST.get('old_password')
@@ -57,7 +74,8 @@ def edit_profile(request, user_id):
     
     if len(new_username) < 3:
         return JsonResponse({"error": "Username too short"}, status=400)
-
+    if len(new_bio) > 300:
+        return JsonResponse({"error": "Bio is more than 300 characters"}, status=400)
     if User.objects.exclude(id=user.id).filter(username=new_username).exists():
         return JsonResponse({"error": "Username already taken"}, status=400)  
   
@@ -71,7 +89,9 @@ def edit_profile(request, user_id):
             if user.photo:
                 user.photo.delete(save=False)
             user.photo = uploaded_photo
+
         user.username = new_username
+        user.bio = new_bio.strip()
         user.email = new_email
 
         if old_password:

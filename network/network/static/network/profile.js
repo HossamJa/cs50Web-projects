@@ -4,34 +4,60 @@ import {APP} from './index.js';
 const PROFILE = JSON.parse(document.getElementById('user-data').textContent);
 
 document.addEventListener('DOMContentLoaded', function () {
+    // load the posts of this profile
+    load_posts('profile', 1, PROFILE.id);
+    
     // Follow/Unfollow logic
     follow();
 
     // Photo Profile loading logic
     const photo_area = document.querySelector('.photo-profile');
     updateAvatarPreview(PROFILE.username, PROFILE.photo_url, PROFILE.profile_color, photo_area);
+    
+    const profile_content = document.querySelector('#profile-content');
 
-    const edit_profile_btn = document.querySelector('#edit-profile');
+    const alertArea = document.createElement('div');
+    alertArea.id = 'alert-container';
+
+    profile_content.prepend(alertArea);
+
+    const edit_profile_btn = document.querySelector('#edit-profile-btn');
     if (edit_profile_btn) {
-        edit_profile_btn.addEventListener('click', () => edit_profile());
+
+        edit_profile_btn.addEventListener('click', () => {
+            // removing the alert area from the content section
+            alertArea.remove();
+            edit_profile(profile_content);
+        });
     }
 });
 
 
-function edit_profile(){
+function edit_profile(profile_content){
     const profile_page = document.querySelector('#profile-page');
     
-    const profile_content = document.querySelector('#profile-content');
     // Hide the profile content
     profile_content.style.display = 'none';
 
     const edit_section = document.createElement('div');
     edit_section.id = 'profile-edit';
 
-    // Photo
+    // adding the alert area to this section
+    const alertArea = document.createElement('div');
+    alertArea.id = 'alert-container';
+
+    edit_section.appendChild(alertArea);
+
+    // Photo Profile section
+    const avatarSection = document.createElement('div');
+    avatarSection.className = 'avatar-section';
+
+    edit_section.appendChild(avatarSection);
+
     // Avatar container
     const avatar_container = document.createElement('div');
     avatar_container.className = 'avatar-container';
+    avatar_container.title = 'Upload a Photo profile';
 
     // Hidden file input
     const photo_input = document.createElement('input');
@@ -53,12 +79,20 @@ function edit_profile(){
     handleImagePreview(photo_input, avatar_preview, 'avatar-img')
 
     avatar_container.append(photo_input, avatar_preview);
-    edit_section.appendChild(createField("Profile Photo", avatar_container));
+    avatarSection.appendChild(createField("Profile Photo", avatar_container));
 
     // Profile color
+    const color_picker = document.createElement('div');
+    color_picker.className = 'color-picker';
+    
+
     const color_input = document.createElement('input');
     color_input.type = 'color';
+    color_input.id = 'profile-color';
+    color_input.title = 'Pick a Color for Porfile Avatar'
     color_input.value = PROFILE.profile_color;
+
+    color_picker.appendChild(color_input);
 
     color_input.addEventListener('input', () => {
         if (!photo_input.files[0]) {
@@ -71,12 +105,13 @@ function edit_profile(){
         }
     });
 
-    edit_section.appendChild(createField("Profile Color", color_input));
+    avatarSection.appendChild(createField("Profile Color", color_picker));
 
     // Username
     const username_input = document.createElement('input');
     username_input.type = 'text';
     username_input.placeholder = 'Enter New Username';
+    username_input.maxLength = 64;
     username_input.className = 'username-input';
     username_input.value = PROFILE.username;
 
@@ -93,6 +128,23 @@ function edit_profile(){
 
     edit_section.appendChild(createField("Username", username_input));
 
+    // Bio section
+    const bioInput = document.createElement('textarea');
+    bioInput.className = 'bio-text';
+    bioInput.placeholder = 'Tell a hint about yourself 😀';
+    bioInput.maxLength = 300;
+    bioInput.value = PROFILE.bio;
+
+    edit_section.appendChild(createField("Bio", bioInput));
+    const bioCounter = document.createElement('div');
+    bioCounter.className = 'bio-counter';
+    bioCounter.textContent = `${bioInput.value.length} / 300`;
+    edit_section.appendChild(bioCounter);
+
+    bioInput.addEventListener('input', () => {
+    bioCounter.textContent = `${bioInput.value.length} / 300`;
+    });
+
     // Email 
     const email_input = document.createElement('input');
     email_input.type = 'email';
@@ -105,6 +157,9 @@ function edit_profile(){
     // Change Password
     const change_pass_btn = document.createElement('button');
     change_pass_btn.textContent = 'Change Password';
+    change_pass_btn.className = "btn btn-outline-secondary btn-sm toggle-password";
+    change_pass_btn.style.border = "2px solid #2d3c4b";
+
     edit_section.appendChild(change_pass_btn);
 
     // Password Inputs
@@ -172,6 +227,7 @@ function edit_profile(){
         };
 
         formData.append('username', username_input.value);
+        formData.append('bio', bioText.value);
         formData.append('email', email_input.value);
 
         if (document.querySelector('.change-password')){
@@ -225,13 +281,16 @@ function edit_profile(){
         profile_content.style.display = 'block';
     });
 
-    edit_section.append(cancel_btn, save_btn);
+    const form_actions = document.createElement('div');
+    form_actions.className = 'form-actions';
+    form_actions.append(cancel_btn, save_btn);
+
+    edit_section.appendChild(form_actions);
     profile_page.appendChild(edit_section);
 }
 
 function follow() {
-    load_posts('profile', 1, PROFILE.id);
-    
+
     const follow_btn = document.querySelector('#follow-btn');
     
     if (!follow_btn) return;
@@ -281,6 +340,9 @@ function follow() {
         } else {
             follow_btn.classList.add('btn-primary');
         }
+    }
+    function updateCounts(data) {
+        document.querySelector('#followers-count').textContent = data.followers_count;
     }
 }
 

@@ -2,11 +2,12 @@
 {% load static %}
 
 {% block body %}
-    <div class="following">
-        <div id="page-title"></div>
-        <div class="posts_area following"></div>
+    <div class="feed-container">
+        <div class="following">
+            <div class="posts_area following"></div>
+        </div>
     </div>
-
+    
     <script type="module">
         import {load_posts} from "{% static 'network/index.js' %}";
 

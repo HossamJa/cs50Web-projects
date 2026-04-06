@@ -1,7 +1,9 @@
+const userData = JSON.parse(document.getElementById('user-data').textContent);
+
 export const APP = {
-  userId: document.body.dataset.userId,
-  username: document.querySelector('#username')?.textContent,
-  csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
+    userId: userData.id,
+    username: userData.username,
+    csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -69,6 +71,24 @@ function create_post(section) {
     };
 
     section.className = 'create-post';
+    
+    // Profile link
+    const profile_link = document.createElement('a')
+    profile_link.href = `/profile/${APP.userId}`
+
+    // Avatar
+    const avatarArea = document.createElement('div');
+    avatarArea.className = 'photo-profile';
+
+    updateAvatarPreview(
+        APP.username,
+        userData.photo_url,
+        userData.profile_color,
+        avatarArea
+    );
+
+    profile_link.appendChild(avatarArea);
+    section.appendChild(profile_link);
 
     // Post Text
     const textArea = document.createElement('textarea');
@@ -80,7 +100,8 @@ function create_post(section) {
     // Post Images
     const imageInputArea = document.createElement('div');
     imageInputArea.className = 'image-input-area';
-    
+    imageInputArea.title = 'Add an Image';
+
     const image_input = document.createElement('input');
     image_input.type = 'file';
     image_input.accept = 'image/*';
@@ -133,6 +154,8 @@ function create_post(section) {
         };
 
         try {
+            console.log("hello");
+            console.log(APP.csrf);
             const response = await fetch('/create_post', {
                 method: 'POST',
                 headers: {
@@ -169,19 +192,6 @@ function create_post(section) {
 }
 
 export async function load_posts(page, page_number = 1, user_id = null) {
-
-    if (page !== 'profile') { 
-        const page_title = document.querySelector('#page-title');
-
-        switch(page) {
-            case 'index':
-                page_title.innerHTML = "<h1>All Posts</h1>";
-                break;
-            case 'following':
-                page_title.innerHTML = "<h1>Following</h1>";
-                break;
-        };
-    };
 
     let url = `/posts/${page}?page=${page_number}`;
     const posts_area = document.querySelector(`.posts_area`);
@@ -411,6 +421,7 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
         // Comment Images
         const imageInputArea = document.createElement('div');
         imageInputArea.className = 'image-input-area comment-image';
+        imageInputArea.title = 'Add an Image';
 
         const image_input = document.createElement('input');
         image_input.type = 'file';
@@ -575,6 +586,7 @@ function build_content_card(tag, content, content_area) {
             const edit_btn = document.createElement('button');
             edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
             edit_btn.textContent = 'Edit';
+            edit_btn.title = `Edit this ${tag}`;
 
             content_meta.appendChild(edit_btn);
 
