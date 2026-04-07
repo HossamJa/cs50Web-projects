@@ -1,4 +1,5 @@
-const userData = JSON.parse(document.getElementById('user-data').textContent);
+const dataElemnt = document.getElementById('user-data');
+const userData = dataElemnt ? JSON.parse(dataElemnt.textContent) : {};
 
 export const APP = {
     userId: userData.id,
@@ -9,7 +10,7 @@ export const APP = {
 document.addEventListener('DOMContentLoaded', function() {
 
     const create_post_section = document.querySelector(".create-post")
-    if (create_post_section) create_post(create_post_section);
+    if (create_post_section) create_post(create_post_section, 'index');
 
     const page = document.body.dataset.page;
 
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const following_page = document.querySelector('#following');
     if (following_page) {
         following_page.addEventListener('click', () => {
-            const new_post_area =document.querySelector('.new-post');
+            const new_post_area = document.querySelector('.new-post');
             if (new_post_area){
                new_post_area.remove();
             }
@@ -28,49 +29,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     };
 
-    const floatingBtn = document.querySelector('#floating-create-btn');
-    const modal = document.querySelector('#createPostModal');
-    const closeModal = document.querySelector('#closeModal');
-
-    // Open modal
-    if (floatingBtn) {
-        floatingBtn.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
-            // If already at top → don't open modal
-            if (window.scrollY < 100) return;
-
-            modal.classList.remove('hidden');
-
-            const modalCreate = modal.querySelector('.modal-create');
-            modalCreate.innerHTML = '';
-            create_post(modalCreate);
-        });
-    }
-
-    // Close modal
-    if (closeModal) {
-        closeModal.addEventListener('click', () => {
-            modal.classList.add('hidden');
-        });
-    }
-
-    // Close on outside click
-    window.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            modal.classList.add('hidden');
-        }
-    });
-
 });
 
-function create_post(section) {
+export function create_post(section, page) {
 
     if (!section) {
         section = document.createElement('div');
     };
 
-    section.className = 'create-post';
+    section.classList.add('create-post');
     
     // Profile link
     const profile_link = document.createElement('a')
@@ -154,8 +121,6 @@ function create_post(section) {
         };
 
         try {
-            console.log("hello");
-            console.log(APP.csrf);
             const response = await fetch('/create_post', {
                 method: 'POST',
                 headers: {
@@ -178,8 +143,9 @@ function create_post(section) {
                 image_input.value = "";
                 image_preview.innerHTML = '';
 
-                load_posts('index');
-                post_btn.disabled = true;                
+                load_posts(page);
+                post_btn.disabled = true;
+                closeModal();         
             };
         }
         catch (error) {
@@ -229,14 +195,14 @@ export async function load_posts(page, page_number = 1, user_id = null) {
         if (posts_data.has_previous) {
             const prev = document.createElement('button');
             prev.textContent = 'Previous';
-            prev.onclick = () =>load_posts(page, page_number - 1);
+            prev.onclick = () =>load_posts(page, page_number - 1, user_id);
             pagination.appendChild(prev);
         }
 
         if (posts_data.has_next) {
             const next = document.createElement('button');
             next.textContent = 'Next';
-            next.onclick = () => load_posts(page, page_number + 1);
+            next.onclick = () => load_posts(page, page_number + 1, user_id);
             pagination.appendChild(next);
         }
 
@@ -669,7 +635,7 @@ function build_content_card(tag, content, content_area) {
 
         const replyContainer = document.createElement('div');
         replyContainer.className = 'reply-input-container';
-                   
+        
         add_reply(reply_btn, replies_count, card, post_id, comment_id);
 
         // Append all the elements in order
@@ -683,10 +649,16 @@ function build_content_card(tag, content, content_area) {
             const repliesContainer = document.createElement('div');
             repliesContainer.className = 'replies-container';
 
+            repliesContainer.style.display = 'none';
+
             card.appendChild(repliesContainer);
             repliesContainer.innerHTML = '';
             render_comments(content.replies, repliesContainer, 1);
-        }
+
+            content_section.addEventListener('click', () => {
+                repliesContainer.style.display = '';
+            });
+        };
 
         // Double-click the content to like
         content_section.addEventListener('dblclick', () => like_btn.click());
@@ -770,4 +742,30 @@ export function updateAvatarPreview(username, photo_url, color, pic_area){
 
         pic_area.appendChild(fallback);
     }
+}
+
+export function openModal({ content }) {
+
+    const modal = document.querySelector('#app-modal');
+    const modalBody = document.querySelector('#modal-body');
+
+    // Clear old content
+    modalBody.replaceChildren();
+
+    // Inject content
+    if (typeof content === 'function') {
+        content(modalBody); // render function
+    } else if (content instanceof HTMLElement) {
+        modalBody.appendChild(content);
+    }
+
+    // Show modal
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+export function closeModal() {
+    const modal = document.querySelector('#app-modal');
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
 }

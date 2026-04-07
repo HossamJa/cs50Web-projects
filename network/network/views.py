@@ -143,6 +143,19 @@ def follow_toggle(request, user_id):
 
 @login_required
 def following(request):
+    user_id = request.user.id
+    
+    if user_id:
+
+        user = User.objects.get(pk=user_id)
+        user_data = {
+                'id' : user_id,
+                'username': user.username,
+                'photo_url' : user.photo.url if user.photo else None,
+                'profile_color' : user.profile_color,
+            }
+        return render(request, 'network/following.html', {'user_data':user_data})
+    
     return render(request, 'network/following.html')
 
 @login_required
@@ -152,7 +165,7 @@ def create_post(request):
         return JsonResponse({"error": "POST request required."}, status=400)
 
     try:
-        post_text = is_valid_content('post', request)
+        post_text = is_valid_content(request)
         post_image = request.FILES.get('image')
 
         post = Post.objects.create(
@@ -162,14 +175,14 @@ def create_post(request):
         )
 
         return JsonResponse({
-            "message": "Post published successfully.",
+            "message": "Post published successfully.", 
             "post": post.serialize()
         }, status=201)
 
     except ValidationError as e:
         return JsonResponse({"error": str(e)}, status=400)
 
-def posts(request, page, profile_id=None):
+def posts(request, page):
 
     if page == 'index':
         posts = Post.objects.all()
@@ -228,7 +241,8 @@ def edit_content(request, content_type, content_id):
         return JsonResponse({"error": "PUT request required."}, status=400)
 
     try:
-        content_text = is_valid_content(content_type, request)
+        print(request)
+        content_text = is_valid_content(request)
         
         if content_type == 'post':
             content = Post.objects.get(id=content_id)
@@ -294,7 +308,7 @@ def add_comment(request, post_id):
     try:
         post = get_object_or_404(Post, pk=post_id)
         
-        comment_text = is_valid_content('comment', request)
+        comment_text = is_valid_content(request)
         comment_image = request.FILES.get('image')
         parent_id = request.POST.get("parent_id")
         parent = None
@@ -319,16 +333,16 @@ def add_comment(request, post_id):
         return JsonResponse({"error": str(e)}, status=400)
 
 # Helper
-def is_valid_content(type, request):
+def is_valid_content(request):
 
-    try:
-        if type == 'post':
-            content_text = request.POST.get("body_text")
-        elif type == 'comment':
-            content_text = request.POST.get("body_text")
-
-    except json.JSONDecodeError:
-        raise ValidationError("Invalid JSON.")
+    if request.content_type == 'application/json':
+        try:
+            data = json.loads(request.body)
+            content_text = data.get("body_text")
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+    else:
+        content_text = request.POST.get("body_text")
 
     if not content_text or not content_text.strip():
         raise ValidationError("Content cannot be empty!")

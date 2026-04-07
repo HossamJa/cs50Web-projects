@@ -34,6 +34,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 function edit_profile(profile_content){
+
+    // Hide the floating button
+    const floatingBtn = document.querySelector('#floating-create-btn');
+    floatingBtn.style.display = 'none';
+
     const profile_page = document.querySelector('#profile-page');
     
     // Hide the profile content
@@ -223,16 +228,20 @@ function edit_profile(profile_content){
         // Check if changes are valid and not empty
         if (username_input.value.trim().length == 0 || email_input.value.trim().length == 0 ) {
             show_alert('Please fill all the fields.', 'danger')
+            save_btn.textContent = 'Save';
+            save_btn.disabled = false;            
             return;
         };
 
         formData.append('username', username_input.value);
-        formData.append('bio', bioText.value);
+        formData.append('bio', bioInput.value);
         formData.append('email', email_input.value);
 
         if (document.querySelector('.change-password')){
             if(old_password.value.length == 0 || new_password.value.length == 0 || confirm_password.value.length == 0){
                 show_alert('Please fill all the fields.', 'danger')
+                save_btn.textContent = 'Save';
+                save_btn.disabled = false;
                 return;
             };
             formData.append('old_password', old_password.value);
@@ -263,12 +272,11 @@ function edit_profile(profile_content){
             return; 
         }
         catch(error) {
-            console.log(error);
+            console.error(error);
             show_alert('Somthing went wrong', 'danger');
+            save_btn.textContent = 'Save';
+            save_btn.disabled = false;
         }
-
-        save_btn.textContent = 'Save';
-        save_btn.disabled = false;
     });
 
     // Cancel
@@ -279,6 +287,7 @@ function edit_profile(profile_content){
     cancel_btn.addEventListener('click', () => {
         edit_section.remove();
         profile_content.style.display = 'block';
+        floatingBtn.style.display = '';
     });
 
     const form_actions = document.createElement('div');

@@ -18,24 +18,6 @@
         </div>
     </div>
 
-    <!-- Floating Button -->
-    {% if user.is_authenticated %}
-    <button id="floating-create-btn" class="floating-btn">
-        <i class="bi bi-plus-lg"></i> Create Post
-    </button>
-
-    <!-- Modal -->
-    <div id="createPostModal" class="custom-modal hidden">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5>Create Post</h5>
-                <button id="closeModal">&times;</button>
-            </div>
-            <div class="create-post modal-create"></div>
-        </div>
-    </div>
-    {% endif %}
-
     <script type="module" src="{% static 'network/index.js' %}"></script>
 
 {% endblock %}
