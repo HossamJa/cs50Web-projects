@@ -1,7 +1,7 @@
 import {load_posts, show_alert, updateAvatarPreview, handleImagePreview} from './index.js';
 import {APP} from './index.js';
 
-const PROFILE = JSON.parse(document.getElementById('user-data').textContent);
+const PROFILE = JSON.parse(document.getElementById('profile-user-data').textContent);
 
 document.addEventListener('DOMContentLoaded', function () {
     // load the posts of this profile

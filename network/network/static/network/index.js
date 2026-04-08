@@ -1,9 +1,12 @@
-const dataElemnt = document.getElementById('user-data');
-const userData = dataElemnt ? JSON.parse(dataElemnt.textContent) : {};
+const loggedUserElement = document.getElementById('logged-user-data');
+
+const loggedUser = loggedUserElement
+    ? JSON.parse(loggedUserElement.textContent)
+    : {};
 
 export const APP = {
-    userId: userData.id,
-    username: userData.username,
+    userId: loggedUser.id,
+    username: loggedUser.username,
     csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
 };
 
@@ -49,8 +52,8 @@ export function create_post(section, page) {
 
     updateAvatarPreview(
         APP.username,
-        userData.photo_url,
-        userData.profile_color,
+        loggedUser.photo_url,
+        loggedUser.profile_color,
         avatarArea
     );
 
@@ -60,7 +63,7 @@ export function create_post(section, page) {
     // Post Text
     const textArea = document.createElement('textarea');
     textArea.className = 'new-post-text';
-    textArea.id = 'post-text';
+    textArea.name = 'create-text-input';
     textArea.placeholder = `What's on your mind ${APP.username}?`;
     section.appendChild(textArea);
 
@@ -479,7 +482,15 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
                 imageInputArea.remove();
 
                 comment_btn.disabled = false;
-                load_posts('index');
+                
+                const page = document.body.dataset.page;
+                console.log(page);
+                if (page === 'profile') {
+                    load_posts(page, 1, APP.userId);
+                } else {
+                    load_posts(page);
+                }
+
                 show_alert(result.message, 'success');
             }
             catch(error) {
@@ -768,4 +779,9 @@ export function closeModal() {
     const modal = document.querySelector('#app-modal');
     modal.classList.add('hidden');
     document.body.style.overflow = '';
+
+    //Clear Modal
+    const modal_body = document.querySelector('#modal-body');
+    modal_body.classList.remove('create-post')
+    modal_body.replaceChildren();
 }

@@ -42,8 +42,8 @@
                     </a>
                     <a class="btn logout-btn" href="{% url 'logout' %}">Logout</a>
                     
-                    <!-- User data from django to use in js -->
-                    {{ user_data|json_script:"user-data" }}
+                    <!-- Logged-in User data from django to use in js -->
+                    {{ logged_user_data|json_script:"logged-user-data" }}
 
                     <!-- CSRF Token to use in js -->
                         {% csrf_token %}
@@ -57,8 +57,6 @@
         
         <div class="body">
             
-            {{ user.is_authenticated|json_script:"user-auth-status" }}
-
             <!-- Modal -->
             <div id="app-modal" class="custom-modal hidden">
                 <div class="modal-content">

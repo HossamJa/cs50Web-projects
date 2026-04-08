@@ -2,6 +2,9 @@
 {% load static %}
 
 {% block body %}
+<body data-page="profile">
+    <!-- current profile data from django to use in js -->
+    {{ profile_user_data|json_script:"profile-user-data" }}
 <div id="profile-page" class="profile-container">
 
     <div id="profile-content">
@@ -15,30 +18,30 @@
 
             <div class="profile-info">
                 <div class="profile-top">
-                    <h2>{{user_data.username}}</h2>
+                    <h2>{{profile_user_data.username}}</h2>
 
                     <div id="btns_area">
-                        {% if user.is_authenticated and user.pk != user_data.id %}
+                        {% if user.is_authenticated and user.pk != profile_user_data.id %}
                             <button 
                                 class="btn follow-btn"
                                 id="follow-btn"
-                                data-user-id="{{ user_data.id }}"
-                                data-following="{{ user_data.following|yesno:'true,false' }}"
+                                data-user-id="{{ profile_user_data.id }}"
+                                data-following="{{ profile_user_data.following|yesno:'true,false' }}"
                             ></button>
-                        {% elif user.pk == user_data.id %}
+                        {% elif user.pk == profile_user_data.id %}
                             <button class="btn edit-btn" id="edit-profile-btn">⚙ Edit Profile</button>
                         {% endif %}
                     </div>
                 </div>
 
                 <div class="profile-stats">
-                    <span><strong id="posts-count">{{user_data.profile_data.posts_count}}</strong> Posts</span>
-                    <span><strong id="followers-count">{{user_data.profile_data.followers_count}}</strong> Followers</span>
-                    <span><strong id="following-count">{{user_data.profile_data.following_count}}</strong> Following</span>
+                    <span><strong id="posts-count">{{profile_user_data.profile_data.posts_count}}</strong> Posts</span>
+                    <span><strong id="followers-count">{{profile_user_data.profile_data.followers_count}}</strong> Followers</span>
+                    <span><strong id="following-count">{{profile_user_data.profile_data.following_count}}</strong> Following</span>
                 </div>
 
                 <div class="bio-section">
-                    <p>{{user_data.bio}}</p>
+                    <p>{{profile_user_data.bio}}</p>
                 </div>
             </div>
         </div>

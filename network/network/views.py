@@ -13,18 +13,10 @@ import random
 
 def index(request):
 
-    user_id = request.user.id
-    
-    if user_id:
+    logged_user_data = user_data(request)
 
-        user = User.objects.get(pk=user_id)
-        user_data = {
-                'id' : user_id,
-                'username': user.username,
-                'photo_url' : user.photo.url if user.photo else None,
-                'profile_color' : user.profile_color,
-            }
-        return render(request, "network/index.html", {'user_data':user_data})
+    if logged_user_data:
+        return render(request, "network/index.html", {'logged_user_data':logged_user_data})
     
     return render(request, "network/index.html")
 
@@ -39,7 +31,7 @@ def profile_page(request, user_id):
         following_id=user_id
     ).exists()
 
-    user_data = {
+    profile_user_data = {
             'id' : user_id,
             'username': user.username,
             'email': user.email,
@@ -49,8 +41,77 @@ def profile_page(request, user_id):
             'profile_data': user.profile_data(),
             'following' : is_following
         }
+    
+    logged_user_data = user_data(request)
 
-    return render(request, "network/user_profile.html", {'user_data': user_data})
+    return render(request, "network/user_profile.html", {
+        'profile_user_data': profile_user_data,
+        'logged_user_data': logged_user_data
+        })
+
+@login_required
+def following(request):
+
+    logged_user_data = user_data(request)
+    
+    if logged_user_data:
+        return render(request, 'network/following.html', {'logged_user_data':logged_user_data})
+    
+    return render(request, 'network/following.html')
+
+@login_required
+def follow_toggle(request, user_id):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+
+    target_user = User.objects.get(pk=user_id)
+
+    if target_user == request.user:
+        return JsonResponse({"error": "You cannot follow yourself"}, status=400)
+
+    follow, created = Follow.objects.get_or_create(
+        follower=request.user,
+        following=target_user
+    )
+
+    if not created:
+        follow.delete()
+        following = False
+    else:
+        following = True
+
+    return JsonResponse({
+        "following": following,
+        "followers_count": target_user.followers.count()
+    })
+
+@login_required
+def follow_toggle(request, user_id):
+
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+
+    target_user = User.objects.get(pk=user_id)
+
+    if target_user == request.user:
+        return JsonResponse({"error": "You cannot follow yourself"}, status=400)
+
+    follow, created = Follow.objects.get_or_create(
+        follower=request.user,
+        following=target_user
+    )
+
+    if not created:
+        follow.delete()
+        following = False
+    else:
+        following = True
+
+    return JsonResponse({
+        "following": following,
+        "followers_count": target_user.followers.count()
+    })
 
 @login_required
 def edit_profile(request, user_id):
@@ -113,50 +174,6 @@ def edit_profile(request, user_id):
     
     except ValidationError as e:
         return JsonResponse({"error": str(e)}, status=400)
-
-@login_required
-def follow_toggle(request, user_id):
-
-    if request.method != "POST":
-        return JsonResponse({"error": "POST required"}, status=400)
-
-    target_user = User.objects.get(pk=user_id)
-
-    if target_user == request.user:
-        return JsonResponse({"error": "You cannot follow yourself"}, status=400)
-
-    follow, created = Follow.objects.get_or_create(
-        follower=request.user,
-        following=target_user
-    )
-
-    if not created:
-        follow.delete()
-        following = False
-    else:
-        following = True
-
-    return JsonResponse({
-        "following": following,
-        "followers_count": target_user.followers.count()
-    })
-
-@login_required
-def following(request):
-    user_id = request.user.id
-    
-    if user_id:
-
-        user = User.objects.get(pk=user_id)
-        user_data = {
-                'id' : user_id,
-                'username': user.username,
-                'photo_url' : user.photo.url if user.photo else None,
-                'profile_color' : user.profile_color,
-            }
-        return render(request, 'network/following.html', {'user_data':user_data})
-    
-    return render(request, 'network/following.html')
 
 @login_required
 def create_post(request):
@@ -332,7 +349,7 @@ def add_comment(request, post_id):
     except Exception as e:
         return JsonResponse({"error": str(e)}, status=400)
 
-# Helper
+# Helper 
 def is_valid_content(request):
 
     if request.content_type == 'application/json':
@@ -376,7 +393,22 @@ def get_comments_tree(root_comments):
 
     return tree
 
-# Auth
+def user_data(request):
+    user_id = request.user.id
+    
+    if user_id:
+
+        user = User.objects.get(pk=user_id)
+        return {
+                'id' : user_id,
+                'username': user.username,
+                'photo_url' : user.photo.url if user.photo else None,
+                'profile_color' : user.profile_color,
+            }
+    else:
+        return
+
+# Auth 
 def login_view(request):
     if request.method == "POST":
 
