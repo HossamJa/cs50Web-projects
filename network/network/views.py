@@ -330,23 +330,24 @@ def add_comment(request, post_id):
         parent_id = request.POST.get("parent_id")
         parent = None
         
-        if parent_id != 'null': 
+        if parent_id != 'null':
             parent = Comment.objects.get(pk=parent_id)
 
-        Comment.objects.create(
+
+        comment = Comment.objects.create(
             user=request.user,
             post=post,
             parent=parent,
             body_text=comment_text,
             image=comment_image
-        )
+        ) 
 
         return JsonResponse({
             "message": "Comment added",
-            "comments_count": post.comments.filter(parent__isnull=True).count()
+            'comment': comment.serialize(),
         })
 
-    except Exception as e:
+    except Exception as e: 
         return JsonResponse({"error": str(e)}, status=400)
 
 # Helper 

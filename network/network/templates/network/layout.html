@@ -56,6 +56,9 @@
         </nav>
         
         <div class="body">
+
+            {% block body %}
+            {% endblock %}
             
             <!-- Modal -->
             <div id="app-modal" class="custom-modal hidden">
@@ -75,10 +78,7 @@
                 <button id="floating-create-btn" class="floating-btn">
                     <i class="bi bi-plus-lg"></i> Create Post
                 </button>
-            {% endif %}
-
-            {% block body %}
-            {% endblock %}
+            {% endif %}            
         </div>
 
         <script type="module" src="{% static 'network/global.js' %}"></script>

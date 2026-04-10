@@ -1,5 +1,4 @@
 const loggedUserElement = document.getElementById('logged-user-data');
-
 const loggedUser = loggedUserElement
     ? JSON.parse(loggedUserElement.textContent)
     : {};
@@ -9,6 +8,11 @@ export const APP = {
     username: loggedUser.username,
     csrf: document.querySelector('[name=csrfmiddlewaretoken]')?.value
 };
+
+const profileElement = document.getElementById('profile-user-data');
+export const PROFILE = profileElement
+    ? JSON.parse(profileElement.textContent)
+    : {};
 
 document.addEventListener('DOMContentLoaded', function() {
 
@@ -146,9 +150,14 @@ export function create_post(section, page) {
                 image_input.value = "";
                 image_preview.innerHTML = '';
 
-                load_posts(page);
+                if (page === 'profile') {
+                    load_posts('profile', 1, PROFILE.id);
+                } else {
+                    load_posts(page);
+                }
+
                 post_btn.disabled = true;
-                closeModal();         
+                closeModal();    
             };
         }
         catch (error) {
@@ -241,6 +250,9 @@ function edit_content(tag, edit_btn, card, content_id) {
         
         textArea.after(cancel_btn);
 
+        // Focus on the text input
+        textArea.focus();
+
         cancel_btn.addEventListener('click', () => {
             textArea.replaceWith(textElement);
             save_btn.remove();
@@ -318,9 +330,9 @@ function like_content(tag, like_btn, likes_count, content) {
     updateUI();
 
     like_btn.addEventListener('click', async () => {
-
+        
         // Redirect to login page if not logged-in
-        if (APP.userId === "None"){
+        if (!APP.userId){
             window.location.href = "/login";
             return; 
         };
@@ -366,10 +378,10 @@ function like_content(tag, like_btn, likes_count, content) {
     }
 }
 
-function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) {
+function add_reply(comment_btn, comments_count, card, post_id, comment_id=null, repliesContainer) {
     comment_btn.addEventListener('click', () => {
 
-        if (APP.userId === "None"){
+        if (!APP.userId){
             window.location.href = "/login";
             return; 
         };
@@ -424,6 +436,9 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
 
         btnsArea.append(imageInputArea, cancel_btn, add_reply_btn);
 
+        // Focus on the text input
+        textArea.focus();
+
         textArea.addEventListener('input', (event) => {
             add_reply_btn.disabled = event.target.value.trim() === '';
         });
@@ -474,22 +489,27 @@ function add_reply(comment_btn, comments_count, card, post_id, comment_id=null) 
                     add_reply_btn.disabled = false;
                     return;
                 }
-
+                 
                 // Sync with backend
-                comments_count.textContent = result.comments_count;
+                comments_count.textContent = parseInt(comments_count.textContent) + 1;
 
                 // Clean UI
                 imageInputArea.remove();
+                replyContainer.replaceChildren();
 
                 comment_btn.disabled = false;
-                
-                const page = document.body.dataset.page;
-                console.log(page);
-                if (page === 'profile') {
-                    load_posts(page, 1, APP.userId);
-                } else {
-                    load_posts(page);
+
+                const wrapper = document.createElement('div');
+                wrapper.style.marginLeft = '20px';
+
+                build_content_card('comment', result.comment, wrapper);
+
+                repliesContainer.appendChild(wrapper);
+                if (!repliesContainer.parentNode) {
+                    card.appendChild(repliesContainer);
                 }
+
+                repliesContainer.style.display = '';
 
                 show_alert(result.message, 'success');
             }
@@ -520,161 +540,183 @@ function render_comments(comments, container, level = 0) {
 
 function build_content_card(tag, content, content_area) {
         
-        const card = document.createElement('div');
-        card.className = `${tag}-card`;
+    const card = document.createElement('div');
+    card.className = `${tag}-card`;
 
-        // Content Meta Data
-        const content_meta = document.createElement('div');
-        content_meta.className = `${tag}-meta`;
+    // Content Meta Data
+    const content_meta = document.createElement('div');
+    content_meta.className = `${tag}-meta`;
+    
+    // Profile link
+    const profile_link = document.createElement('a')
+    profile_link.href = `/profile/${content.user_id}`
+
+    // Avatar
+    const avatarArea = document.createElement('div');
+    avatarArea.className = 'photo-profile';
+
+    updateAvatarPreview(
+        content.user,
+        content.user_avatar,
+        content.user_color,
+        avatarArea
+    );
+
+    // Username
+    const usernameArea = document.createElement('span');
+    usernameArea.className = `${tag}-user`;
+    usernameArea.textContent = content.user;
+
+    profile_link.append(avatarArea, usernameArea);
+
+    // Date 
+    const dateArea = document.createElement('span');
+    dateArea.className = `${tag}-date`;
+    dateArea.textContent = content.created_at;
+
+    content_meta.append(profile_link, dateArea);
+
+    card.appendChild(content_meta);
+
+    // Edit Button
+    if (content.user_id == APP.userId) {
+        const edit_btn = document.createElement('button');
+        edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
+        edit_btn.textContent = 'Edit';
+        edit_btn.title = `Edit this ${tag}`;
+
+        content_meta.appendChild(edit_btn);
+
+        edit_content(tag, edit_btn, card, content.id);
+    };
+
+    // Content section
+    const content_section = document.createElement('div');
+    content_section.className = `${tag}-content-section`;
+
+    // Content Text
+    const content_text = document.createElement('div');
+    content_text.className = 'content-text';
+    
+    const text = document.createElement('p');
+    text.className = `${tag}-text`;
+    display_text(content.body_text, text)
+    
+    content_text.appendChild(text);
+
+    content_section.appendChild(content_text);
+
+    // Content Image
+    if (content.image){
+        const contentImageArea = document.createElement('div');
+        contentImageArea.className = `${tag}-img-area`;
+
+        const content_img = document.createElement('img');
+        content_img.src = content.image;
+        content_img.className = `${tag}-img`;
+        contentImageArea.appendChild(content_img);
+
+        content_section.appendChild(contentImageArea);
+        // Double-click the image to like
+        contentImageArea.addEventListener('dblclick', () => like_btn.click());
+    };
+
+    card.appendChild(content_section);
+
+    // Content Reactions
+    const content_reacts = document.createElement('div');
+    content_reacts.className = `${tag}-reacts d-flex align-items-center`;
+
+    // --- Like Section ---
+    const like_btn = document.createElement('button');
+    like_btn.className = 'btn btn-link p-1 border-0';
+    like_btn.innerHTML = content.liked
+    ? '<i class="bi bi-heart-fill text-danger"></i>'
+    : '<i class="bi bi-heart"></i>';
+
+    const likes_count = document.createElement('span');
+    likes_count.className = 'likes-count';
+    likes_count.textContent = `${content.likes_count}`;
+
+    // Like logic
+    like_content(tag, like_btn, likes_count, content);
+    
+    // --- Reply Section ---
+    const reply_btn = document.createElement('button');
+    reply_btn.className = 'btn btn-link text-primary p-1 ml-2'; 
+    reply_btn.innerHTML = '<i class="bi bi-chat"></i>';
+
+    const replies_count = document.createElement('span');
+    replies_count.className = 'replies-count';
+    replies_count.textContent = `${content.replies_count}`;
+
+    // Reply logic
+    let comment_id;
+    let post_id;
+    if (tag === 'comment') {
+        comment_id = content.id;
+        post_id = content.post_id;
+    }
+    else if (tag === 'post') {
+        comment_id = null;
+        post_id = content.id;
+    };
+
+    const replyContainer = document.createElement('div');
+    replyContainer.className = 'reply-input-container';
+    card.append(content_reacts, replyContainer);
+
+    const repliesContainer = document.createElement('div');
+    repliesContainer.className = 'replies-container';
+
+    add_reply(reply_btn, replies_count, card, post_id, comment_id, repliesContainer);
+
+    // Load Comments for this content
+    if (content.replies && content.replies.length > 0) {
+
+        repliesContainer.style.display = 'none';
+        repliesContainer.innerHTML = '';
+        render_comments(content.replies, repliesContainer, 1);
+        const viewComments = document.createElement('div');
+        viewComments.className = 'view-comments';
+
+        const show_comments = document.createElement('span');
+        show_comments.classList = 'show-cmnts';
+        show_comments.textContent = tag === 'post' ? 'View Comments' : 'View Replies' ;
         
-        // Profile link
-        const profile_link = document.createElement('a')
-        profile_link.href = `/profile/${content.user_id}`
-
-        // Avatar
-        const avatarArea = document.createElement('div');
-        avatarArea.className = 'photo-profile';
-
-        updateAvatarPreview(
-            content.user,
-            content.user_avatar,
-            content.user_color,
-            avatarArea
-        );
-
-        // Username
-        const usernameArea = document.createElement('span');
-        usernameArea.className = `${tag}-user`;
-        usernameArea.textContent = content.user;
-
-        profile_link.append(avatarArea, usernameArea);
-
-        // Date 
-        const dateArea = document.createElement('span');
-        dateArea.className = `${tag}-date`;
-        dateArea.textContent = content.created_at;
-
-        content_meta.append(profile_link, dateArea);
-
-        card.appendChild(content_meta);
-
-        // Edit Button
-        if (content.user_id == APP.userId) {
-            const edit_btn = document.createElement('button');
-            edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
-            edit_btn.textContent = 'Edit';
-            edit_btn.title = `Edit this ${tag}`;
-
-            content_meta.appendChild(edit_btn);
-
-            edit_content(tag, edit_btn, card, content.id);
-        };
-
-        // Content section
-        const content_section = document.createElement('div');
-        content_section.className = `${tag}-content-section`;
-
-        // Content Text
-        const content_text = document.createElement('div');
-        content_text.className = 'content-text';
-        
-        const text = document.createElement('p');
-        text.className = `${tag}-text`;
-        text.textContent = content.body_text;
-        
-        content_text.appendChild(text);
-
-        content_section.appendChild(content_text);
-
-        // Content Image
-        if (content.image){
-            const contentImageArea = document.createElement('div');
-            contentImageArea.className = `${tag}-img-area`;
-
-            const content_img = document.createElement('img');
-            content_img.src = content.image;
-            content_img.className = `${tag}-img`;
-            contentImageArea.appendChild(content_img);
-
-            content_section.appendChild(contentImageArea);
-            // image zoom
-            content_img.addEventListener('click', () => {
-                window.open(content.image, '_blank');
-            });            
-        };
-
-        card.appendChild(content_section);
-
-        // Content Reactions
-        const content_reacts = document.createElement('div');
-        content_reacts.className = `${tag}-reacts d-flex align-items-center mt-2`;
-
-        // --- Like Section ---
-        const like_btn = document.createElement('button');
-        like_btn.className = 'btn btn-link p-1 border-0';
-        like_btn.innerHTML = content.liked
-        ? '<i class="bi bi-heart-fill text-danger"></i>'
-        : '<i class="bi bi-heart"></i>';
-
-        const likes_count = document.createElement('span');
-        likes_count.className = 'likes-count small fw-bold';
-        likes_count.textContent = `${content.likes_count}`;
-
-        // --- Reply Section ---
-        const reply_btn = document.createElement('button');
-        reply_btn.className = 'btn btn-link text-primary p-1 ml-2'; 
-        reply_btn.innerHTML = '<i class="bi bi-chat"></i>';
-
-        const replies_count = document.createElement('span');
-        replies_count.className = 'replies-count small fw-bold';
-        replies_count.textContent = `${content.replies_count}`;
-        
-        // Like logic
-        like_content(tag, like_btn, likes_count, content);
-        
-        // Reply logic
-        let comment_id;
-        let post_id;
-        if (tag === 'comment') {
-            comment_id = content.id;
-            post_id = content.post_id;
-        }
-        else if (tag === 'post') {
-            comment_id = null;
-            post_id = content.id;
-        };
-
-        const replyContainer = document.createElement('div');
-        replyContainer.className = 'reply-input-container';
-        
-        add_reply(reply_btn, replies_count, card, post_id, comment_id);
-
         // Append all the elements in order
-        content_reacts.append(like_btn, likes_count, reply_btn, replies_count);
+        viewComments.append(replies_count, show_comments);
+        content_reacts.append(like_btn, likes_count, reply_btn, viewComments);            
+        card.appendChild(repliesContainer);
 
-        card.appendChild(content_reacts);
-        card.appendChild(replyContainer);
+        let isVisible = false;
 
-        // Load Comments for this content
-        if (content.replies && content.replies.length > 0) {
-            const repliesContainer = document.createElement('div');
-            repliesContainer.className = 'replies-container';
+        viewComments.addEventListener('click', () => {
 
-            repliesContainer.style.display = 'none';
+            if (tag === 'post') {
+                openModal({
+                    content: (container) => {
+                        render_full_post(content, container);
+                    }
+                });
+                return;
+            }
+            // Toggle replies
+            isVisible = !isVisible;
 
-            card.appendChild(repliesContainer);
-            repliesContainer.innerHTML = '';
-            render_comments(content.replies, repliesContainer, 1);
-
-            content_section.addEventListener('click', () => {
+            if (isVisible) {
                 repliesContainer.style.display = '';
-            });
-        };
+                show_comments.textContent = 'Hide Replies';
+            } else {
+                repliesContainer.style.display = 'none';
+                show_comments.textContent = 'View Replies';
+            }
+        });  
+    } else {
+        content_reacts.append(like_btn, likes_count, reply_btn, replies_count);
+    }
 
-        // Double-click the content to like
-        content_section.addEventListener('dblclick', () => like_btn.click());
-
-        content_area.appendChild(card);
+    content_area.appendChild(card);
 }
 
 
@@ -740,6 +782,7 @@ export function handleImagePreview(input, previewContainer, imgClass) {
 
 export function updateAvatarPreview(username, photo_url, color, pic_area){
     pic_area.innerHTML = '';
+    
     if (photo_url) {
         const img = document.createElement('img');
         img.src = photo_url;
@@ -784,4 +827,54 @@ export function closeModal() {
     const modal_body = document.querySelector('#modal-body');
     modal_body.classList.remove('create-post')
     modal_body.replaceChildren();
+
+    const modal_content = document.querySelector('.modal-content');
+
+    modal_content.style.background = '';
+}
+
+function display_text(body_text, text){
+    const maxLength = 120;
+
+    if (body_text.length > maxLength) {
+        const shortText = body_text.slice(0, maxLength) + '...';
+
+        text.textContent = shortText;
+
+        const toggle = document.createElement('span');
+        toggle.textContent = ' Show more';
+        toggle.className = 'show-more';
+
+        toggle.onclick = () => {
+            if (toggle.textContent.includes('more')) {
+                text.textContent = body_text;
+                toggle.textContent = ' Show less';
+            } else {
+                text.textContent = shortText;
+                toggle.textContent = ' Show more';
+            }
+            text.appendChild(toggle);
+        };
+
+        text.appendChild(toggle);
+    } else {
+        text.textContent = body_text;
+    }
+}
+
+async function render_full_post(post, container) {
+
+    const postWrapper = document.createElement('div');
+    postWrapper.className = 'modal-post-view';
+
+    build_content_card('post', post, postWrapper);
+
+    const commentsContainer = document.createElement('div');
+    commentsContainer.className = 'modal-comments';
+
+    postWrapper.appendChild(commentsContainer);
+
+    render_comments(post.replies, commentsContainer);
+
+    container.appendChild(postWrapper);
 }

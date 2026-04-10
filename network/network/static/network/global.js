@@ -29,7 +29,10 @@ document.addEventListener('DOMContentLoaded', () => {
             openModal({
                 content: (container) => {
                     create_post(container, page);
+                    const modal_content = document.querySelector('.modal-content');
+                    modal_content.style.background = '#ffffff9e';
                 }
+                
             });
         });
     }
