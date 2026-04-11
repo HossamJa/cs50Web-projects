@@ -189,7 +189,7 @@ export async function load_posts(page, page_number = 1, user_id = null) {
         const posts_data = await response.json();
 
         if (posts_data['posts'].length === 0) {
-            posts_area.innerHTML = `<p class="text-muted">No Posts yet.</p>`;
+            posts_area.innerHTML = renderEmptyState(page);
             return;
         };
         // clear old content
@@ -970,4 +970,34 @@ function content_actions(tag, card, content_id, content_meta) {
     dropdown.append(editItem, deleteItem);
     menuWrapper.append(menuBtn, dropdown);
     content_meta.appendChild(menuWrapper);
+}
+
+function renderEmptyState(type) {
+    if (type === 'profile') {
+        return `
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-person"></i></div>
+                <h5>No Posts Yet</h5>
+                <p>This user hasn't shared anything yet.</p>
+            </div>
+        `;
+    }
+
+    if (type === 'following') {
+        return `
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-people"></i></div>
+                <h5>No Posts</h5>
+                <p>Follow people to see their posts here.</p>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-chat-dots"></i></div>
+            <h5>No Posts Yet</h5>
+            <p>Be the first to post something.</p>
+        </div>
+    `;
 }

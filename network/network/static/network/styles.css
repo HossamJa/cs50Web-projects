@@ -927,6 +927,13 @@ button {
   margin-top: 20px;
 }
 
+/* Delete account btn */
+.deleteAccount-section {
+    display: flex;
+    margin-top: 60px;
+    justify-content: center;
+}
+
 /* SMOOTH TRANSITION BETWEEN VIEWS */
 
 #profile-content,
@@ -1019,3 +1026,93 @@ button {
 .post-card, .comment-card {
     transition: all 0.3s ease;
 }
+
+/* LOGIN & REGISTER PAGEs STYLE*/
+
+/* Center container */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+}
+
+/* Auth Card */
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 30px;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+/* Title */
+.auth-title {
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+/* Inputs */
+.custom-input {
+    margin-bottom: 15px;
+    border-radius: 10px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    transition: all 0.2s ease;
+}
+
+.custom-input:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 5px rgba(0,123,255,0.2);
+}
+
+/* Button */
+.auth-btn {
+    width: 100%;
+    border-radius: 10px;
+    padding: 10px;
+    font-weight: 500;
+}
+
+/* Switch text */
+.auth-switch {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.auth-switch a {
+    font-weight: 500;
+    display: flex;
+    justify-self: center;
+}
+
+/* Empty posts */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+    color: #6c757d;
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #adb5bd;
+}
+
+.empty-state h5 {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #343a40;
+}
+
+.empty-state p {
+    font-size: 14px;
+    max-width: 300px;
+}
+ 

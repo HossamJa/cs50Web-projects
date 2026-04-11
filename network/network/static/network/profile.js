@@ -294,6 +294,21 @@ function edit_profile(profile_content){
     form_actions.append(cancel_btn, save_btn);
 
     edit_section.appendChild(form_actions);
+
+    // Dlelete Account
+    const deleteAccount = document.createElement('div');
+    deleteAccount.className = 'deleteAccount-section';
+
+    const deleteAccountBtn = document.createElement('button');
+    deleteAccountBtn.className = 'btn delete-account btn-danger';
+    deleteAccountBtn.textContent = 'Delete My Account';
+    deleteAccountBtn.style.padding = '2px 6px 2px 6px';
+    deleteAccount.appendChild(deleteAccountBtn);
+    
+    edit_section.appendChild(deleteAccount);
+
+    delete_account(deleteAccountBtn)
+
     profile_page.appendChild(edit_section);
 }
 
@@ -369,6 +384,83 @@ function follow() {
         document.querySelector('#followers-count').textContent = data.followers_count;
     }
 }
+
+function delete_account(deleteBtn){
+    deleteBtn.addEventListener('click', async () => {
+
+        const { value: password } = await Swal.fire({
+            title: 'Confirm Account Deletion',
+            text: 'Please enter your password to confirm you want to delete your account. This action cannot be undone.',
+            input: 'password',
+            inputLabel: 'Password',
+            inputPlaceholder: 'Enter your password',
+            inputAttributes: {
+                autocapitalize: "off",
+                autocorrect: "off"
+            },
+            showCancelButton: true,
+            confirmButtonText: 'Delete My Account',
+            confirmButtonColor: '#d33',
+            inputValidator: (value) => {
+                if (!value) {
+                    return 'You need to enter your password!';
+                }
+            }
+        });
+
+        if (password) {
+            Swal.fire({
+                title: 'Deleting...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch(`/delete_account`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': APP.csrf
+                    },
+                    body: JSON.stringify({ password: password })
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    await Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: result.error
+                    });
+                    return;
+                }
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Deleted!',
+                    text: 'Your account has been deleted.'
+                });
+
+                window.location.replace("/login");
+
+            } catch (error) {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'Something went wrong',
+                    text: 'Failed to delete account. Please try again.'
+                });
+
+                console.error(error);
+            }
+
+        } else {
+            show_alert(`Account deletion canceled.`, 'info');
+        }
+    });
+} 
 
 // Helper
 function createField(labelText, inputElement) {

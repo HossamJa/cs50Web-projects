@@ -20,7 +20,6 @@ def index(request):
     
     return render(request, "network/index.html")
 
-
 @login_required
 def profile_page(request, user_id):
 
@@ -229,17 +228,28 @@ def posts(request, page):
     posts_list = []
 
     liked_post_ids = set()
+    liked_comment_ids = set()
+
     if request.user.is_authenticated:
-        # Get all liked post IDs in one query
+        # Get all liked post IDs 
         liked_post_ids = set(
             PostReaction.objects.filter(user=request.user)
             .values_list('post_id', flat=True)
         )
 
+        # Get all liked comment IDs
+        liked_comment_ids = set(
+            CommentReaction.objects.filter(user=request.user)
+            .values_list('comment_id', flat=True)
+        )
+
     for post in page_obj:
         post_data = post.serialize()
         post_data['liked'] = post.id in liked_post_ids
-        post_data["replies"] = get_comments_tree(post.comments.all())
+        post_data["replies"] = get_comments_tree(
+            post.comments.all(),
+            liked_comment_ids
+        )
         posts_list.append(post_data)
         
     return JsonResponse({
@@ -398,17 +408,18 @@ def is_valid_content(request):
 
     return content_text
 
-def get_comments_tree(root_comments):
+def get_comments_tree(root_comments, liked_comment_ids):
 
-    all_comments = Comment.objects.filter(
-        post__in=[c.post for c in root_comments]
-    )
+    post_ids = set(c.post_id for c in root_comments)
+
+    all_comments = Comment.objects.filter(post_id__in=post_ids)
 
     comment_dict = {}
 
     for c in all_comments:
         comment_dict[c.id] = {
             **c.serialize(),
+            "liked": c.id in liked_comment_ids,
             "replies": []
         }
 
@@ -436,6 +447,16 @@ def user_data(request):
             }
     else:
         return
+
+def generate_color():
+
+    hex_str = "0123456789ABCDEF"
+    color = "#"
+
+    for _ in range(6):
+        color += random.choice(hex_str)
+
+    return color
 
 # Auth 
 def login_view(request):
@@ -487,12 +508,29 @@ def register(request):
     else:
         return render(request, "network/register.html")
 
-def generate_color():
+# Delete Account
+@login_required
+def delete_account(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST request required."}, status=400)
 
-    hex_str = "0123456789ABCDEF"
-    color = "#"
+    try:
+        data = json.loads(request.body)
+        password = data.get('password')
 
-    for _ in range(6):
-        color += random.choice(hex_str)
+        user = request.user
 
-    return color
+        auth = authenticate(request, username=user.username, password=password)
+
+        if auth is None:
+            return JsonResponse({"error": "Incorrect password."}, status=403)
+
+        logout(request)
+        user.delete()
+
+        return JsonResponse({
+            "message": "Account deleted successfully."
+        }, status=200)
+
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)

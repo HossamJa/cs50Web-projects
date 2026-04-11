@@ -17,4 +17,5 @@ urlpatterns = [
     path('like/<str:content_type>/<int:content_id>', views.like_content, name="like"),
     path('comment/<int:post_id>', views.add_comment, name="comment"),
     path('delete/<str:content_type>/<int:content_id>', views.delete_content, name="delete"),
+    path('delete_account', views.delete_account, name="delete_account")
 ]
