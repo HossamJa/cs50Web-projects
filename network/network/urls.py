@@ -15,5 +15,6 @@ urlpatterns = [
     path('following', views.following, name="following"),
     path('edit_content/<str:content_type>/<int:content_id>', views.edit_content, name="edit_content"),
     path('like/<str:content_type>/<int:content_id>', views.like_content, name="like"),
-    path('comment/<int:post_id>', views.add_comment, name="comment")
+    path('comment/<int:post_id>', views.add_comment, name="comment"),
+    path('delete/<str:content_type>/<int:content_id>', views.delete_content, name="delete"),
 ]

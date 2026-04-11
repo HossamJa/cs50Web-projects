@@ -1,5 +1,6 @@
 import json
-from django.core.exceptions import ValidationError
+import random
+from django.core.exceptions import ValidationError, ObjectDoesNotExist
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
@@ -9,7 +10,6 @@ from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 from .models import User, Post, Follow, PostReaction, CommentReaction, Comment
 
-import random
 
 def index(request):
 
@@ -250,6 +250,32 @@ def posts(request, page):
         "total_pages": paginator.num_pages
     })
 
+@login_required
+def delete_content(request, content_type, content_id):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST request required."}, status=400)
+    try:
+        if content_type == 'post':
+            content = Post.objects.get(id=content_id)
+        elif content_type == 'comment':
+            content = Comment.objects.get(id=content_id)
+        else:
+            return JsonResponse({"error": "Invalid Content Type!"}, status=400)
+
+        # ownership check
+        if content.user != request.user:
+            return JsonResponse({"error": "Not allowed."}, status=403)
+        
+        # Delete the content
+        content.delete()
+
+        return JsonResponse({
+            "message": f"{content_type.capitalize()} has been deleted."
+        }, status=200)
+    except ObjectDoesNotExist:
+        return JsonResponse({"error": "Content not found."}, status=404)
+    except ValidationError as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
 @login_required
 def edit_content(request, content_type, content_id):
@@ -258,7 +284,7 @@ def edit_content(request, content_type, content_id):
         return JsonResponse({"error": "PUT request required."}, status=400)
 
     try:
-        print(request)
+
         content_text = is_valid_content(request)
         
         if content_type == 'post':
@@ -276,9 +302,11 @@ def edit_content(request, content_type, content_id):
         content.save()
 
         return JsonResponse({
-            "message": f"{content_type} updated successfully."
+            "message": f"{content_type.capitalize()} updated successfully."
         }, status=200)
-
+    
+    except ObjectDoesNotExist:
+        return JsonResponse({"error": "Content not found."}, status=404)
     except ValidationError as e:
         return JsonResponse({"error": str(e)}, status=400)
 

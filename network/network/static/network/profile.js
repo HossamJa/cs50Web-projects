@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Follow/Unfollow logic
     follow();
 
+    // Set the profile color
+    document.querySelector('.profile-header').style.background = `${PROFILE.profile_color}30`;
     // Photo Profile loading logic
     const photo_area = document.querySelector('.photo-profile');
     updateAvatarPreview(PROFILE.username, PROFILE.photo_url, PROFILE.profile_color, photo_area);
@@ -336,17 +338,33 @@ function follow() {
         follow_btn.disabled = false;
     });
 
-    function updateButton() {
-        follow_btn.textContent = isFollowing ? 'Unfollow' : 'Follow';
 
-        follow_btn.classList.remove('btn-primary', 'btn-danger');
+    follow_btn.addEventListener('mouseenter', () => {
+        if (isFollowing) {
+            follow_btn.textContent = 'Unfollow';
+            follow_btn.classList.replace('btn-light', 'btn-danger');
+        }
+    });
+
+    follow_btn.addEventListener('mouseleave', () => {
+        if (isFollowing) {
+            follow_btn.textContent = 'Following';
+            follow_btn.classList.replace('btn-danger', 'btn-light');
+        }
+    });
+
+    function updateButton() {
+        follow_btn.classList.remove('btn-primary', 'btn-danger', 'btn-light');
 
         if (isFollowing) {
-            follow_btn.classList.add('btn-danger');
+            follow_btn.textContent = 'Following';
+            follow_btn.classList.add('btn-light');
         } else {
+            follow_btn.textContent = 'Follow';
             follow_btn.classList.add('btn-primary');
         }
     }
+
     function updateCounts(data) {
         document.querySelector('#followers-count').textContent = data.followers_count;
     }

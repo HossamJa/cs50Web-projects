@@ -207,14 +207,20 @@ export async function load_posts(page, page_number = 1, user_id = null) {
         if (posts_data.has_previous) {
             const prev = document.createElement('button');
             prev.textContent = 'Previous';
-            prev.onclick = () =>load_posts(page, page_number - 1, user_id);
+            prev.onclick = () => {
+                load_posts(page, page_number - 1, user_id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
             pagination.appendChild(prev);
         }
 
         if (posts_data.has_next) {
             const next = document.createElement('button');
             next.textContent = 'Next';
-            next.onclick = () => load_posts(page, page_number + 1, user_id);
+            next.onclick = () => {
+                load_posts(page, page_number + 1, user_id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
             pagination.appendChild(next);
         }
 
@@ -228,99 +234,135 @@ export async function load_posts(page, page_number = 1, user_id = null) {
 
 function edit_content(tag, edit_btn, card, content_id) {
 
-    edit_btn.addEventListener('click', () => {
+    // Disable the edit button
+    if (card.querySelector(`.${tag}-edit`)) return;
 
-        // Disable the edit button
-        if (card.querySelector(`.${tag}-edit`)) return;
+    const textElement = card.querySelector(`.${tag}-text`);
 
-        const textElement = card.querySelector(`.${tag}-text`);
+    // Create a text form for edititng the content text
+    const textArea = document.createElement('textarea');
+    textArea.className = `form-control ${tag}-edit`;
+    textArea.value = textElement.textContent;
 
-        // Create a text form for edititng the content text
-        const textArea = document.createElement('textarea');
-        textArea.className = `form-control ${tag}-edit`;
-        textArea.value = textElement.textContent;
+    // replacing the content text element with the editing text area
+    textElement.replaceWith(textArea);
 
-        // replacing the content text element with the editing text area
-        textElement.replaceWith(textArea);
+    // Cancel button 
+    const cancel_btn = document.createElement('button');
+    cancel_btn.className = 'btn btn-danger btn-sm mt-2';
+    cancel_btn.textContent = 'Cancel';
+    
+    textArea.after(cancel_btn);
 
-        // Cancel button 
-        const cancel_btn = document.createElement('button');
-        cancel_btn.className = 'btn btn-danger btn-sm mt-2';
-        cancel_btn.textContent = 'Cancel';
+    // Focus on the text input
+    textArea.focus();
+
+    cancel_btn.addEventListener('click', () => {
+        textArea.replaceWith(textElement);
+        save_btn.remove();
+        cancel_btn.remove();
+        edit_btn.disabled = false;
+    });
+
+    // Save button
+    const save_btn = document.createElement('button');
+    save_btn.className = 'btn btn-success btn-sm mt-2';
+    save_btn.textContent = 'Save';
+
+    cancel_btn.after(save_btn);
+
+    textArea.addEventListener('input', (event) => {
+        save_btn.disabled = event.target.value === '' ? true : false;
+    });
+
+    save_btn.addEventListener('click', async () => {
         
-        textArea.after(cancel_btn);
+        // Disable button while saving
+        save_btn.disabled = true;
+        
+        const new_text = textArea.value;
 
-        // Focus on the text input
-        textArea.focus();
+        // Trim input
+        if (!new_text.trim()) {
+            show_alert(`${tag} cannot be empty`, 'danger');
+            return;
+        }
 
-        cancel_btn.addEventListener('click', () => {
-            textArea.replaceWith(textElement);
-            save_btn.remove();
-            cancel_btn.remove();
-            edit_btn.disabled = false;
-        });
+        try {
+            const response = await fetch(`/edit_content/${tag}/${content_id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': APP.csrf
+                },
+                body: JSON.stringify({body_text: new_text})
+            });
 
-        // Save button
-        const save_btn = document.createElement('button');
-        save_btn.className = 'btn btn-success btn-sm mt-2';
-        save_btn.textContent = 'Save';
-
-        cancel_btn.after(save_btn);
-
-        textArea.addEventListener('input', (event) => {
-            save_btn.disabled = event.target.value === '' ? true : false;
-        });
-
-        save_btn.addEventListener('click', async () => {
-            
-            // Disable button while saving
-            save_btn.disabled = true;
-            
-            const new_text = textArea.value;
-
-            // Trim input
-            if (!new_text.trim()) {
-                show_alert(`${tag} cannot be empty`, 'danger');
+            const result = await response.json();
+            if (result.error) {
+                show_alert(result.error, 'danger');
+                save_btn.disabled = false;
                 return;
             }
 
+            // Replace back with text
+            const updatedText = document.createElement('p');
+            updatedText.className = `${tag}-text`;
+            updatedText.textContent = new_text;
+
+            textArea.replaceWith(updatedText);
+            save_btn.remove();
+            cancel_btn.remove();
+
+            show_alert(`${tag} updated successfully`, 'success');
+            edit_btn.disabled = false;
+        }
+        catch (error) {
+            show_alert(`Failed to update the ${tag}`, 'danger');
+            console.error(`Error when updating a ${tag}: ${error}`);
+        };
+        
+        save_btn.disabled = false;
+    });
+}
+
+function delete_content(tag, content_id, card) {
+    // Ask for confirmation
+    Swal.fire({
+        title: 'Are you sure?',
+        text: "You won't be able to revert this!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, delete it!'
+    }).then(async (result) => {
+        if (result.isConfirmed) {
+            // Proceed with deletion
             try {
-                const response = await fetch(`/edit_content/${tag}/${content_id}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': APP.csrf
-                    },
-                    body: JSON.stringify({body_text: new_text})
+                const response = await fetch(`/delete/${tag}/${content_id}`, {
+                    method: 'POST',
+                    headers: {'X-CSRFToken': APP.csrf},
                 });
 
                 const result = await response.json();
                 if (result.error) {
-                    show_alert(result.error, 'danger');
-                    save_btn.disabled = false;
+                    show_alert(result.error[0], 'danger');
                     return;
                 }
+                show_alert(result.message, 'success');
+                
+                card.classList.add('fade-out');
+                setTimeout(() => {
+                    card.remove();
+                }, 300);
 
-                // Replace back with text
-                const updatedText = document.createElement('p');
-                updatedText.className = `${tag}-text`;
-                updatedText.textContent = new_text;
-
-                textArea.replaceWith(updatedText);
-                save_btn.remove();
-                cancel_btn.remove();
-
-                show_alert(`${tag} updated successfully`, 'success');
-                edit_btn.disabled = false;
+            } catch(error) {
+                show_alert(`Faild to delete ${tag}`, 'danger');
+                console.error(error);
             }
-            catch (error) {
-                show_alert(`Failed to update the ${tag}`, 'danger');
-                console.error(`Error when updating a ${tag}: ${error}`);
-            };
-            
-            save_btn.disabled = false;
-        });
-    });
+        } else {
+            show_alert(`${tag} deletion canceled.`, 'info');
+        }
+    })
 }
 
 function like_content(tag, like_btn, likes_count, content) {
@@ -578,16 +620,9 @@ function build_content_card(tag, content, content_area) {
 
     card.appendChild(content_meta);
 
-    // Edit Button
+    // Content Actions Menu
     if (content.user_id == APP.userId) {
-        const edit_btn = document.createElement('button');
-        edit_btn.className = 'edit-btn btn btn-sm btn-outline-secondary';
-        edit_btn.textContent = 'Edit';
-        edit_btn.title = `Edit this ${tag}`;
-
-        content_meta.appendChild(edit_btn);
-
-        edit_content(tag, edit_btn, card, content.id);
+        content_actions(tag, card, content.id, content_meta);
     };
 
     // Content section
@@ -877,4 +912,62 @@ async function render_full_post(post, container) {
     render_comments(post.replies, commentsContainer);
 
     container.appendChild(postWrapper);
+}
+
+function content_actions(tag, card, content_id, content_meta) {
+    const menuWrapper = document.createElement('div');
+    menuWrapper.className = 'menu-wrapper';
+
+    const menuBtn = document.createElement('button');
+    menuBtn.className = 'menu-btn';
+    menuBtn.innerHTML = '<i class="bi bi-three-dots"></i>';
+
+    const dropdown = document.createElement('div');
+    dropdown.className = 'dropdown-menu hidden';
+
+    // Create Menu Items
+    const editItem = document.createElement('div');
+    editItem.className = 'dropdown-item';
+    editItem.textContent = 'Edit';
+
+    const deleteItem = document.createElement('div');
+    deleteItem.className = 'dropdown-item delete';
+    deleteItem.textContent = 'Delete';
+
+    // Attach Actions
+    editItem.addEventListener('click', () => {
+        edit_content(tag, editItem, card, content_id);
+        dropdown.classList.add('hidden');
+    });
+
+    deleteItem.addEventListener('click', () => {
+        delete_content(tag, content_id, card);
+        dropdown.classList.add('hidden');
+    });
+
+    // Toggle Dropdown
+    menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+
+        const isOpen = !dropdown.classList.contains('hidden');
+
+        // Close all menus first
+        document.querySelectorAll('.dropdown-menu').forEach(menu => {
+            menu.classList.add('hidden');
+        });
+
+        // Toggle current
+        if (!isOpen) {
+            dropdown.classList.remove('hidden');
+        }
+    });
+    
+    dropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+
+    // Build Structure
+    dropdown.append(editItem, deleteItem);
+    menuWrapper.append(menuBtn, dropdown);
+    content_meta.appendChild(menuWrapper);
 }

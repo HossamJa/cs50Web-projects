@@ -10,42 +10,43 @@
     <div id="profile-content">
 
         <!-- HEADER -->
-        <div class="profile-header">
+         <section id="profile-section">
+            <div class="profile-header">
 
-            <div class="profile-avatar">
-                <div class="photo-profile"></div>
-            </div>
+                <div class="profile-avatar">
+                    <div class="photo-profile"></div>
+                </div>
 
-            <div class="profile-info">
-                <div class="profile-top">
-                    <h2>{{profile_user_data.username}}</h2>
+                <div class="profile-info">
+                    <div class="profile-top">
+                        <h2>{{profile_user_data.username}}</h2>
 
-                    <div id="btns_area">
-                        {% if user.is_authenticated and user.pk != profile_user_data.id %}
-                            <button 
-                                class="btn follow-btn"
-                                id="follow-btn"
-                                data-user-id="{{ profile_user_data.id }}"
-                                data-following="{{ profile_user_data.following|yesno:'true,false' }}"
-                            ></button>
-                        {% elif user.pk == profile_user_data.id %}
-                            <button class="btn edit-btn" id="edit-profile-btn">⚙ Edit Profile</button>
-                        {% endif %}
+                        <div id="btns_area">
+                            {% if user.is_authenticated and user.pk != profile_user_data.id %}
+                                <button 
+                                    class="btn follow-btn"
+                                    id="follow-btn"
+                                    data-user-id="{{ profile_user_data.id }}"
+                                    data-following="{{ profile_user_data.following|yesno:'true,false' }}"
+                                ></button>
+                            {% elif user.pk == profile_user_data.id %}
+                                <button class="btn edit-btn" id="edit-profile-btn">⚙ Edit Profile</button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <span><strong id="posts-count">{{profile_user_data.profile_data.posts_count}}</strong> Posts</span>
+                        <span><strong id="followers-count">{{profile_user_data.profile_data.followers_count}}</strong> Followers</span>
+                        <span><strong id="following-count">{{profile_user_data.profile_data.following_count}}</strong> Following</span>
+                    </div>
+
+                    <div class="bio-section">
+                        <p>{{profile_user_data.bio}}</p>
                     </div>
                 </div>
-
-                <div class="profile-stats">
-                    <span><strong id="posts-count">{{profile_user_data.profile_data.posts_count}}</strong> Posts</span>
-                    <span><strong id="followers-count">{{profile_user_data.profile_data.followers_count}}</strong> Followers</span>
-                    <span><strong id="following-count">{{profile_user_data.profile_data.following_count}}</strong> Following</span>
-                </div>
-
-                <div class="bio-section">
-                    <p>{{profile_user_data.bio}}</p>
-                </div>
             </div>
-        </div>
-
+        </section>
         <!-- POSTS -->
         <div class="posts_area profile"></div>
     </div>
