@@ -1115,4 +1115,60 @@ button {
     font-size: 14px;
     max-width: 300px;
 }
- 
+
+/* Users Panel */
+
+.users-panel {
+    position: fixed;
+    left: 30px;
+    top: 100px;
+    width: 250px;
+    background: #ffffffab;
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 10px 25px rgb(0 0 0 / 7%);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.users-panel h6 {
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.panel-section {
+    margin-bottom: 20px;
+}
+
+.panel-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.panel-user-row a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+}
+
+.panel-user {
+    margin-left: 10px;
+    font-size: 14px;
+}
+
+/* Follow button */
+.follow-small-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+@media (max-width: 1270px) {
+    .users-panel {
+        display: none;
+    }
+}

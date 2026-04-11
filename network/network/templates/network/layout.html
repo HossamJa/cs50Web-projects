@@ -73,11 +73,16 @@
                 </div>
             </div>
 
-            <!-- Floating Button -->
+            
             {% if user.is_authenticated %}
+                <!-- Floating Button -->
                 <button id="floating-create-btn" class="floating-btn">
                     <i class="bi bi-plus-lg"></i> Create Post
                 </button>
+                
+                <!-- Floating Users Panel -->
+                <div class="users-panel"></div>
+
             {% endif %}            
         </div>
 

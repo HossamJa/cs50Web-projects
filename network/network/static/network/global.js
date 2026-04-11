@@ -1,4 +1,5 @@
-import {openModal, closeModal, create_post} from './index.js';
+import {openModal, closeModal, create_post, updateAvatarPreview} from './index.js';
+import {follow_user} from './profile.js';
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -53,4 +54,90 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    users_panel();
 });
+
+async function users_panel() {
+    const page = document.body.dataset.page;
+    const usersPanelArea = document.querySelector('.users-panel');
+
+    if (!usersPanelArea) return;
+
+    usersPanelArea.innerHTML = '';
+
+    const usersToFollow = document.createElement('div');
+    usersToFollow.className = 'panel-section';
+
+    const followingUsers = document.createElement('div');
+    followingUsers.className = 'panel-section';
+
+    usersToFollow.innerHTML = `<h6>Suggested</h6>`;
+    followingUsers.innerHTML = `<h6>Following</h6>`;
+
+    usersPanelArea.append(usersToFollow);
+
+    if (page === 'following') {
+        usersPanelArea.append(followingUsers);
+    }
+
+    try {
+        const response = await fetch('/users');
+        const results = await response.json();
+
+        results.users_to_follow.forEach(user => {
+            user_block(user, usersToFollow, true);
+        });
+
+        results.following_users.forEach(user => {
+            user_block(user, followingUsers, false);
+        });
+
+    } catch(error) {
+        console.error(error);
+    }
+}
+
+// Helper
+function user_block(user, area, showFollowBtn = false) {
+
+    const row = document.createElement('div');
+    row.className = 'panel-user-row';
+
+    const profile_link = document.createElement('a');
+    profile_link.href = `/profile/${user.id}`;
+
+    const avatarArea = document.createElement('div');
+    avatarArea.className = 'photo-profile';
+
+    updateAvatarPreview(
+        user.username,
+        user.photo,
+        user.profile_color,
+        avatarArea
+    );
+
+    const usernameArea = document.createElement('span');
+    usernameArea.className = 'panel-user';
+    usernameArea.textContent = user.username;
+
+    profile_link.append(avatarArea, usernameArea);
+
+    row.appendChild(profile_link);
+
+    // Follow button
+    if (showFollowBtn) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-primary follow-small-btn';
+        btn.dataset.following = 'false'; // default
+
+        follow_user(btn, user.id, {
+            updateCounts: () => {
+                row.remove(); // remove from suggestions
+            }
+        });
+
+        row.appendChild(btn);
+    }
+
+    area.appendChild(row);
+}

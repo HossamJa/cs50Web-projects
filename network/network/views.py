@@ -86,33 +86,6 @@ def follow_toggle(request, user_id):
     })
 
 @login_required
-def follow_toggle(request, user_id):
-
-    if request.method != "POST":
-        return JsonResponse({"error": "POST required"}, status=400)
-
-    target_user = User.objects.get(pk=user_id)
-
-    if target_user == request.user:
-        return JsonResponse({"error": "You cannot follow yourself"}, status=400)
-
-    follow, created = Follow.objects.get_or_create(
-        follower=request.user,
-        following=target_user
-    )
-
-    if not created:
-        follow.delete()
-        following = False
-    else:
-        following = True
-
-    return JsonResponse({
-        "following": following,
-        "followers_count": target_user.followers.count()
-    })
-
-@login_required
 def edit_profile(request, user_id):
     if request.method != "POST":
         return JsonResponse({"error": "POST request required."}, status=400)
@@ -387,6 +360,45 @@ def add_comment(request, post_id):
 
     except Exception as e: 
         return JsonResponse({"error": str(e)}, status=400)
+
+@login_required
+def users(request):
+
+    user = request.user
+
+    # IDs of users current user follows
+    following_ids = list(
+        user.following.values_list('following_id', flat=True)
+    )
+
+    # Users to follow (exclude self + already followed)
+    users_to_follow = User.objects.exclude(
+        id__in=following_ids + [user.id]
+    )[:10]  # limit for performance
+
+    # Users already followed
+    following_users = User.objects.filter(
+        id__in=following_ids
+    )[:10]
+
+    return JsonResponse({
+        'users_to_follow': [
+            {
+                'id': u.id,
+                'username': u.username,
+                'photo': u.photo.url if u.photo else None,
+                'profile_color': u.profile_color
+            } for u in users_to_follow
+        ],
+        'following_users': [
+            {
+                'id': u.id,
+                'username': u.username,
+                'photo': u.photo.url if u.photo else None,
+                'profile_color': u.profile_color
+            } for u in following_users
+        ]
+    })
 
 # Helper 
 def is_valid_content(request):

@@ -1,14 +1,30 @@
 import {APP, PROFILE, load_posts, show_alert, updateAvatarPreview, handleImagePreview} from './index.js';
 
 document.addEventListener('DOMContentLoaded', function () {
-    // load the posts of this profile
-    load_posts('profile', 1, PROFILE.id);
-    
-    // Follow/Unfollow logic
-    follow();
+    const page = document.body.dataset.page;
+    if (page === 'profile') {
+        // load the posts of this profile
+        load_posts('profile', 1, PROFILE.id);
+        
+        // Follow/Unfollow logic
+        const follow_btn = document.querySelector('#follow-btn');
 
+        if (follow_btn) {
+            follow_user(follow_btn, follow_btn.dataset.userId, {
+                updateCounts: (data) => {
+                    document.querySelector('#followers-count').textContent = data.followers_count;
+                }
+            });
+        }
+
+        build_profile(); 
+    }
+});
+
+function build_profile() {
     // Set the profile color
     document.querySelector('.profile-header').style.background = `${PROFILE.profile_color}30`;
+    
     // Photo Profile loading logic
     const photo_area = document.querySelector('.photo-profile');
     updateAvatarPreview(PROFILE.username, PROFILE.photo_url, PROFILE.profile_color, photo_area);
@@ -29,8 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
             edit_profile(profile_content);
         });
     }
-});
-
+}
 
 function edit_profile(profile_content){
 
@@ -312,20 +327,20 @@ function edit_profile(profile_content){
     profile_page.appendChild(edit_section);
 }
 
-function follow() {
+export function follow_user(btn, userId, options = {}) {
 
-    const follow_btn = document.querySelector('#follow-btn');
-    
-    if (!follow_btn) return;
+    let isFollowing = btn.dataset.following === 'true';
 
-    let isFollowing = follow_btn.dataset.following === 'true';
-    const userId = follow_btn.dataset.userId;
+    // Optional config
+    const {
+        updateCounts = null // function (optional)
+    } = options;
 
     updateButton();
-    
-    follow_btn.addEventListener('click', async () => {
 
-        follow_btn.disabled = true;
+    btn.addEventListener('click', async () => {
+
+        btn.disabled = true;
 
         try {
             const response = await fetch(`/follow/${userId}`, {
@@ -341,8 +356,13 @@ function follow() {
                 show_alert(data.error, 'danger');
             } else {
                 isFollowing = data.following;
+                btn.dataset.following = isFollowing;
+
                 updateButton();
-                updateCounts(data);
+
+                if (updateCounts) {
+                    updateCounts(data);
+                }
             }
 
         } catch (error) {
@@ -350,38 +370,34 @@ function follow() {
             show_alert('Something went wrong', 'danger');
         }
 
-        follow_btn.disabled = false;
+        btn.disabled = false;
     });
 
-
-    follow_btn.addEventListener('mouseenter', () => {
+    // Hover effects
+    btn.addEventListener('mouseenter', () => {
         if (isFollowing) {
-            follow_btn.textContent = 'Unfollow';
-            follow_btn.classList.replace('btn-light', 'btn-danger');
+            btn.textContent = 'Unfollow';
+            btn.classList.replace('btn-light', 'btn-danger');
         }
     });
 
-    follow_btn.addEventListener('mouseleave', () => {
+    btn.addEventListener('mouseleave', () => {
         if (isFollowing) {
-            follow_btn.textContent = 'Following';
-            follow_btn.classList.replace('btn-danger', 'btn-light');
+            btn.textContent = 'Following';
+            btn.classList.replace('btn-danger', 'btn-light');
         }
     });
 
     function updateButton() {
-        follow_btn.classList.remove('btn-primary', 'btn-danger', 'btn-light');
+        btn.classList.remove('btn-primary', 'btn-danger', 'btn-light');
 
         if (isFollowing) {
-            follow_btn.textContent = 'Following';
-            follow_btn.classList.add('btn-light');
+            btn.textContent = 'Following';
+            btn.classList.add('btn-light');
         } else {
-            follow_btn.textContent = 'Follow';
-            follow_btn.classList.add('btn-primary');
+            btn.textContent = 'Follow';
+            btn.classList.add('btn-primary');
         }
-    }
-
-    function updateCounts(data) {
-        document.querySelector('#followers-count').textContent = data.followers_count;
     }
 }
 
